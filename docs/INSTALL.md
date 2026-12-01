@@ -2,16 +2,16 @@
 
 [返回项目首页](../README.md) · [标准版下载](https://github.com/jmxin7g/bilibili-for-webos/releases/latest) · [Homebrew 版下载](https://github.com/jmxin7g/bilibili-for-webos/releases/tag/homebrew-v1.0.3)
 
-开始前，请把电脑和 LG 电视连到**同一个局域网**，并在电脑安装 [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases/latest)。电脑端配图为 Dev Manager 实际截图。
+准备一台 LG webOS 电视、一台装有 [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases/latest) 的电脑，以及用于登录 Developer Mode 的 [LG Developer 账号](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app)。开始前，把电脑和电视连到**同一个局域网**。
 
 ## 先下载 IPK
 
 打开对应的发布页，在 **Assets** 里下载 `.ipk` 文件。
 
-| 你想安装的版本 | 安装包文件名开头 |
-| --- | --- |
-| **标准版**，适合第一次安装或覆盖更新标准版 | `com.jinmx.independent.playback_` |
-| **Homebrew 版**，适合并行试用或覆盖更新 Homebrew 版 | `io.github.jmxin7g.bilibili_` |
+| 你想安装的版本 | 下载页 | 安装包文件名开头 |
+| --- | --- | --- |
+| **标准版**，适合第一次安装或覆盖更新标准版 | [标准版 Releases](https://github.com/jmxin7g/bilibili-for-webos/releases/latest) | `com.jinmx.independent.playback_` |
+| **Homebrew 版**，适合并行试用或覆盖更新 Homebrew 版 | [Homebrew 版 Releases](https://github.com/jmxin7g/bilibili-for-webos/releases/tag/homebrew-v1.0.3) | `io.github.jmxin7g.bilibili_` |
 
 ## 1. 在电视开启 Developer Mode
 
@@ -52,6 +52,11 @@
 打开侧栏，进入 **设置 → 扫码登录**，用手机哔哩哔哩 App 扫描电视上的二维码，并在手机上确认。
 
 两个版本可以同时安装，各自保存登录状态。更新时请选择相同应用 ID 的新版 IPK。要延长 Developer Mode，请在 **Remain Session** 归零前打开 Developer Mode 并点击 **EXTEND**。
+
+## 配对不上时
+
+- 在电视上打开 **Developer Mode**，确认 **Dev Mode Status** 和 **Key Server** 已开启，再按屏幕显示的 IP 和区分大小写的 **Passphrase** 重新配对。
+- 确认电脑和电视所在的网络允许设备互相访问。访客 Wi-Fi 有时会隔离设备。
 
 ## 命令行安装
 
