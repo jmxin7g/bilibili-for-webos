@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFile, mkdir } from 'node:fs/promises';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.connectOverCDP(process.env.TV_CDP, { noDefaults: true });
-const page = browser.contexts()[0].pages().find(p => p.url().includes('com.jinmx.independent.playback'));
+const page = browser.contexts()[0].pages().find(p => p.url().includes('com.bilibiliwebos.app'));
 assert.ok(page, 'Launch this app on the TV and establish ares-inspect first');
 const report = { date: new Date().toISOString(), environment: 'LG OLED65G6PJB, TV built-in service, Mac backend stopped', result: 'RUNNING', api: [], samples: [], requests: [], failures: [] };
 const cdp = await page.context().newCDPSession(page);
@@ -21,14 +21,14 @@ cdp.on('Network.loadingFailed', event => { if (!event.canceled) report.failures.
 await mkdir('output', { recursive: true });
 const output = process.env.TV_OBSERVE_ONLY ? 'output/tv-long-playback.json' : 'output/tv-standalone.json';
 try {
-  await page.waitForFunction(() => typeof window.serviceRequest === 'function' && window.serviceBase === 'http://127.0.0.1:8769', null, { timeout: 45000 });
+  await page.waitForFunction(() => typeof window.serviceRequest === 'function' && window.serviceBase === 'http://127.0.0.1:8772', null, { timeout: 45000 });
   if (!process.env.TV_OBSERVE_ONLY) {
   report.account = await page.evaluate(async () => { const data = await serviceRequest('/auth/accounts'); return { loggedIn: data.current.loggedIn, count: data.accounts.length }; });
   assert.ok(report.account.loggedIn, 'Scan and confirm a TV QR before this acceptance run');
   report.probe = await page.evaluate(() => new Promise(resolve => {
     const bridge = window.acceptanceBridge = new PalmServiceBridge();
     bridge.onservicecallback = text => resolve(JSON.parse(text));
-    bridge.call('luna://com.jinmx.independent.playback.service/probe', '{}');
+    bridge.call('luna://com.bilibiliwebos.app.service/probe', '{}');
   }));
   assert.equal(report.probe.returnValue, true);
   const paths = ['/recommend', '/popular', '/search?keyword=Linksphotograph', '/region?rid=1', '/me/following', '/me/later', '/me/history', '/me/favorites', '/danmaku?bvid=BV1fwEwzeEPp', '/videoshot?bvid=BV1fwEwzeEPp', '/suggest?term=sheying'];

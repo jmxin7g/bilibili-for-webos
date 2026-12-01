@@ -1,17 +1,12 @@
 # LG 电视图文安装指南
 
-[返回项目首页](../README.md) · [标准版下载](https://github.com/jmxin7g/bilibili-for-webos/releases/latest) · [Homebrew 版下载](https://github.com/jmxin7g/bilibili-for-webos/releases/tag/homebrew-v1.0.3)
+[返回项目首页](../README.md) · [下载最新版](https://github.com/jmxin7g/bilibili-for-webos/releases/latest)
 
 准备一台 LG webOS 电视、一台装有 [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases/latest) 的电脑，以及用于登录 Developer Mode 的 [LG Developer 账号](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app)。开始前，把电脑和电视连到**同一个局域网**。
 
 ## 先下载 IPK
 
-打开对应的发布页，在 **Assets** 里下载 `.ipk` 文件。
-
-| 你想安装的版本 | 下载页 | 安装包文件名开头 |
-| --- | --- | --- |
-| **标准版**，适合第一次安装或覆盖更新标准版 | [标准版 Releases](https://github.com/jmxin7g/bilibili-for-webos/releases/latest) | `com.jinmx.independent.playback_` |
-| **Homebrew 版**，适合并行试用或覆盖更新 Homebrew 版 | [Homebrew 版 Releases](https://github.com/jmxin7g/bilibili-for-webos/releases/tag/homebrew-v1.0.3) | `io.github.jmxin7g.bilibili_` |
+打开 [最新发布页](https://github.com/jmxin7g/bilibili-for-webos/releases/latest)，在 **Assets** 下载文件名以 `com.bilibiliwebos.app_` 开头的 `.ipk`。v1.0.4 起，手动侧载和 Homebrew 共用这个安装包。
 
 ## 1. 在电视开启 Developer Mode
 
@@ -43,7 +38,7 @@
 
 1. 在 Dev Manager 选择电视，进入左侧 **Apps**，切到 **Installed**。
 2. 点右上角 **Install**，在文件选择窗口选中已下载的 `.ipk`，点击 **打开**。
-3. 等应用出现在 **Installed** 列表里，再到电视主页打开 **bilibili**。截图里并行安装了两个版本，你只需要安装一个。
+3. 等应用出现在 **Installed** 列表里，再到电视主页打开 **bilibili**。截图展示的是旧版安装界面。
 
 ![Dev Manager 的实际应用页，左侧是 Apps，上方是 Installed，右上角是 Install](https://github.com/user-attachments/assets/4f18a295-39cc-48d3-be2a-8d0751f6d0b2)
 
@@ -51,7 +46,7 @@
 
 打开侧栏，进入 **设置 → 扫码登录**，用手机哔哩哔哩 App 扫描电视上的二维码，并在手机上确认。
 
-两个版本可以同时安装，各自保存登录状态。更新时请选择相同应用 ID 的新版 IPK。要延长 Developer Mode，请在 **Remain Session** 归零前打开 Developer Mode 并点击 **EXTEND**。
+**从 v1.0.3 升级。** 旧标准版和旧 Homebrew 版的应用 ID 都与 v1.0.4 不同。请安装新包并重新扫码，旧版本机保存的续播记录和偏好不会自动迁移。要延长 Developer Mode，请在 **Remain Session** 归零前打开 Developer Mode 并点击 **EXTEND**。
 
 ## 配对不上时
 
@@ -71,20 +66,11 @@
 ares-novacom --device my-tv --getkey
 ```
 
-进入存放 IPK 的目录，选择下面一组命令。请用实际设备名和安装包文件名。
-
-**标准版**
+进入存放 IPK 的目录。请用实际设备名和安装包文件名。
 
 ```sh
-ares-install -d my-tv com.jinmx.independent.playback_1.0.3_all.ipk
-ares-launch -d my-tv com.jinmx.independent.playback
-```
-
-**Homebrew 版**
-
-```sh
-ares-install -d my-tv io.github.jmxin7g.bilibili_1.0.3_all.ipk
-ares-launch -d my-tv io.github.jmxin7g.bilibili
+ares-install -d my-tv com.bilibiliwebos.app_1.0.4_all.ipk
+ares-launch -d my-tv com.bilibiliwebos.app
 ```
 
 </details>

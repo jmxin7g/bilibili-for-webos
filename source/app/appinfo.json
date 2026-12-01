@@ -1,6 +1,6 @@
 {
-  "id": "com.jinmx.independent.playback",
-  "version": "1.0.3",
+  "id": "com.bilibiliwebos.app",
+  "version": "1.0.4",
   "vendor": "jmxin7g",
   "type": "web",
   "main": "index.html",

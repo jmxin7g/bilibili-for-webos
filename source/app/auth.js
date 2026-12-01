@@ -28,7 +28,7 @@ function connectTvService() {
   let timer;
   tvConnection = new Promise((resolve, reject) => {
     timer = setTimeout(() => reject(new Error('电视内置服务启动超时，请重试')), 8000);
-    window.tvServiceSession = webOS.service.request('luna://com.jinmx.independent.playback.service', {
+    window.tvServiceSession = webOS.service.request('luna://com.bilibiliwebos.app.service', {
       method: 'session', parameters: { subscribe: true }, subscribe: true,
       onSuccess(reply) {
         if (!reply.base || !reply.token) { reject(new Error('电视内置服务未返回连接信息')); return; }

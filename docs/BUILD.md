@@ -4,10 +4,11 @@
 
 ## 获取源码
 
-仓库的 [`source/`](../source/) 提供标准版 v1.0.3 的可浏览源码。要复现特定 Release，请下载下表中的对应附件。
+仓库的 [`source/`](../source/) 提供v1.0.4 的可浏览源码。要复现特定 Release，请下载下表中的对应附件。
 
 | 版本 | 对应的源码快照 |
 | --- | --- |
+| v1.0.4 | [源码 ZIP](https://github.com/jmxin7g/bilibili-for-webos/releases/download/v1.0.4/bilibili-for-webos-v1.0.4-source.zip) |
 | 标准版 v1.0.3 | [标准版源码 ZIP](https://github.com/jmxin7g/bilibili-for-webos/releases/download/v1.0.3/bilibili-for-webos-v1.0.3-source.zip) |
 | Homebrew v1.0.3 | [Homebrew 版源码 ZIP](https://github.com/jmxin7g/bilibili-for-webos/releases/download/homebrew-v1.0.3/bilibili-for-webos-homebrew-v1.0.3-source.zip) |
 

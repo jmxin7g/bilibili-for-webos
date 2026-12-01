@@ -2,19 +2,19 @@
 
 面向 **LG webOS 电视**的第三方哔哩哔哩客户端。用遥控器浏览推荐、搜索视频、选集和播放。安装完成后，播放器和服务都在电视上运行，日常观看可以关掉电脑。
 
-[**下载标准版**](https://github.com/jmxin7g/bilibili-for-webos/releases/latest) · [**图文安装指南**](docs/INSTALL.md) · [问题反馈](https://github.com/jmxin7g/bilibili-for-webos/issues/new/choose)
+[**下载最新版**](https://github.com/jmxin7g/bilibili-for-webos/releases/latest) · [**图文安装指南**](docs/INSTALL.md) · [问题反馈](https://github.com/jmxin7g/bilibili-for-webos/issues/new/choose)
 
 ![LG 电视上的哔哩哔哩播放器，展示进度条、画质、倍速和弹幕控制](docs/screenshots/player.jpg)
 
 ## 安装到电视
 
-1. 打开 [标准版发布页](https://github.com/jmxin7g/bilibili-for-webos/releases/latest)，在 **Assets** 下载以 `com.jinmx.independent.playback_` 开头的 **.ipk**。
+1. 打开 [最新版发布页](https://github.com/jmxin7g/bilibili-for-webos/releases/latest)，在 **Assets** 下载以 `com.bilibiliwebos.app_` 开头的 **.ipk**。
 2. 在 LG 电视上开启 **Developer Mode**。电脑和电视连上同一局域网，再用 [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases/latest) 配对。
 3. 在 Dev Manager 选择电视，进入 **Apps → Installed → Install**，选中下载的 IPK。安装后，在电视主页打开 **bilibili**。
 
-第一次安装选标准版。已有标准版时，下载同渠道的新版 IPK 可以覆盖更新。[查看配对和安装的详细步骤](docs/INSTALL.md)
+**从 v1.0.3 升级**时，标准版和旧 Homebrew 版用户都需要另装 v1.0.4 并重新扫码。旧版的本地续播记录和偏好不会自动迁移。[查看配对和安装的详细步骤](docs/INSTALL.md)
 
-**Homebrew 用户**可以手动安装另一应用 ID 的版本，与标准版并存。两个版本各自保存登录状态。[下载 Homebrew 版](https://github.com/jmxin7g/bilibili-for-webos/releases/tag/homebrew-v1.0.3) · [查看社区目录进度](https://github.com/webosbrew/apps-repo/issues/385)
+**Homebrew 安装**共用同一个 IPK，当前可手动安装。[查看社区目录进度](https://github.com/webosbrew/apps-repo/issues/385)
 
 ## 可以做什么
 
@@ -37,7 +37,7 @@
 
 ## 兼容性与反馈
 
-已在 **LG G6（webOS TV 26）** 上验证 Homebrew v1.0.3 的启动、首页加载、游客 480p 播放和二维码显示。该版本的手机确认登录流程仍待复测。其他机型及画质的表现取决于片源、账号和电视的解码能力。
+开发目标为 **LG webOS TV 26**。v1.0.4 已通过本地测试及打包检查，等待真机复测。旧版 Homebrew v1.0.3 曾在 LG G6 上验证启动、首页加载、游客 480p 播放及二维码显示。其他机型及画质的表现取决于片源、账号和电视的解码能力。
 
 遇到问题时，请附上电视型号、webOS 版本、应用版本和复现步骤。[提交问题反馈](https://github.com/jmxin7g/bilibili-for-webos/issues/new/choose)
 

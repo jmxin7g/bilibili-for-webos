@@ -8,10 +8,10 @@ const caReady = fs.readFile(caFile, 'utf8').then(pem => {
   process.env.BILI_EXTRA_CA_FILE = caFile;
   return [...rootCertificates, pem];
 }, error => { if (error.code !== 'ENOENT') throw error; return undefined; });
-const service = new Service('com.jinmx.independent.playback.service');
-const directory = process.env.SERVICE_DATA_DIR || '/media/internal/com.jinmx.independent.playback';
+const service = new Service('com.bilibiliwebos.app.service');
+const directory = process.env.SERVICE_DATA_DIR || '/media/internal/com.bilibiliwebos.app';
 service.register('probe', async message => {
-  if (message.sender !== 'com.jinmx.independent.playback') { message.respond({ returnValue: false, errorText: 'caller is not this app', errorCode: 1 }); return; }
+  if (message.sender !== 'com.bilibiliwebos.app') { message.respond({ returnValue: false, errorText: 'caller is not this app', errorCode: 1 }); return; }
   try {
     await fs.mkdir(directory, { recursive: true, mode: 0o700 });
     const file = `${directory}/probe.json`;
@@ -37,6 +37,7 @@ service.register('probe', async message => {
 });
 
 process.env.TV_SERVICE = '1';
+process.env.SERVICE_PORT ||= '8772';
 process.env.SERVICE_DATA_DIR = directory;
 // Direct DASH returned 403 on this TV; the app-scoped service streams local Range responses.
 process.env.TV_MEDIA_MODE = 'proxy';
@@ -44,7 +45,7 @@ const backend = caReady.then(() => import('./server.mjs')).then(async module => 
 const sessions = new Map();
 service.register('session', async message => {
   if (!message.isSubscription) { message.respond({ returnValue: false, errorText: 'session requires subscribe', errorCode: 1 }); return; }
-  if (message.sender !== 'com.jinmx.independent.playback') { message.respond({ returnValue: false, errorText: 'caller is not this app', errorCode: 1 }); return; }
+  if (message.sender !== 'com.bilibiliwebos.app') { message.respond({ returnValue: false, errorText: 'caller is not this app', errorCode: 1 }); return; }
   let activity;
   service.activityManager.create('app-session', value => { activity = value; });
   sessions.set(message.uniqueToken, activity);

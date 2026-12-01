@@ -21,7 +21,7 @@ process.once('disconnect', () => process.exit(0));
 
 // Simulator 1.5.0 reports the destination service ID as sender. This is a test-only shim, not a caller authorization test.
 process.prependListener('message', data => {
-  if ((data.cmd === 'called-probe' || data.cmd === 'called-session') && data.msg.sender === 'com.jinmx.independent.playback.service') data.msg.sender = 'com.jinmx.independent.playback';
+  if ((data.cmd === 'called-probe' || data.cmd === 'called-session') && data.msg.sender === 'com.bilibiliwebos.app.service') data.msg.sender = 'com.bilibiliwebos.app';
 });
 require('./service.cjs');
 `);
