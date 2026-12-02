@@ -12,7 +12,7 @@
 2. 在 LG 电视上开启 **Developer Mode**。电脑和电视连上同一局域网，再用 [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases/latest) 配对。
 3. 在 Dev Manager 选择电视，进入 **Apps → Installed → Install**，选中下载的 IPK。安装后，在电视主页打开 **bilibili**。
 
-**从 v1.0.3 升级**时，标准版和旧 Homebrew 版用户都需要另装 v1.0.4 并重新扫码。旧版的本地续播记录和偏好不会自动迁移。[查看配对和安装的详细步骤](docs/INSTALL.md)
+**从 v1.0.3 升级**时，标准版和旧 Homebrew 版用户都需要另装 v1.0.4 并重新扫码。旧版的本地续播记录和偏好不会自动迁移。确认新版能正常使用后，可以在 Dev Manager 的 **Apps → Installed** 里删除旧版，避免电视主页出现两个 bilibili 图标。[查看配对和安装的详细步骤](docs/INSTALL.md)
 
 **Homebrew 安装**共用同一个 IPK，当前可手动安装。[查看社区目录进度](https://github.com/webosbrew/apps-repo/issues/385)
 

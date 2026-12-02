@@ -46,7 +46,11 @@
 
 打开侧栏，进入 **设置 → 扫码登录**，用手机哔哩哔哩 App 扫描电视上的二维码，并在手机上确认。
 
-**从 v1.0.3 升级。** 旧标准版和旧 Homebrew 版的应用 ID 都与 v1.0.4 不同。请安装新包并重新扫码，旧版本机保存的续播记录和偏好不会自动迁移。要延长 Developer Mode，请在 **Remain Session** 归零前打开 Developer Mode 并点击 **EXTEND**。
+**从 v1.0.3 升级。** 旧标准版和旧 Homebrew 版的应用 ID 都与 v1.0.4 不同。请安装新包并重新扫码，旧版本机保存的续播记录和偏好不会自动迁移。
+
+**删除旧版。** 旧版不会被自动替换，电视主页可能同时出现两个 bilibili 图标。确认 v1.0.4 能正常播放后，在 Dev Manager 的 **Apps → Installed** 里找到应用 ID 为 `com.jinmx.independent.playback`（旧标准版）或 `io.github.jmxin7g.bilibili`（旧 Homebrew 版）的那一项并删除。删除会一并清除旧版在电视上的登录状态和续播记录。
+
+要延长 Developer Mode，请在 **Remain Session** 归零前打开 Developer Mode 并点击 **EXTEND**。
 
 ## 配对不上时
 
