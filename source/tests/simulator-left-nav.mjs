@@ -34,7 +34,7 @@ try {
     // Account pages reload their cards on entry; let them settle before entering.
     await app.waitForFunction(() => pageFocusables().length > 0, null, { timeout: 20000 }).catch(() => {});
     await app.waitForTimeout(3000);
-    await app.keyboard.press('ArrowRight');
+    await app.keyboard.press('ArrowDown');
     try { await app.waitForFunction(() => document.activeElement.closest('.page') && pageFocusables().includes(document.activeElement), null, { timeout: 15000 }); }
     catch { report.pages[name] = { skipped: 'no focusable control on the page' }; continue; }
     await app.waitForTimeout(500);
@@ -50,9 +50,9 @@ try {
     assert.equal(s.onNav, true, `${name}: Left at the left edge opens the sidebar`);
     assert.equal(s.nav, name, `${name}: sidebar opens on the current page's entry`);
     report.pages[name] = { presses: steps.length - 1, start: steps[0].focus, edge: steps[steps.length - 2].focus };
-    await app.keyboard.press('ArrowRight');
+    await app.keyboard.press('ArrowDown');
     await app.waitForTimeout(300);
-    assert.equal((await where()).onNav, false, `${name}: Right returns into the page`);
+    assert.equal((await where()).onNav, false, `${name}: Down returns into the page`);
   }
 
   // Left inside a shelf moves to the previous card, not to the sidebar.

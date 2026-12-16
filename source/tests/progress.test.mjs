@@ -10,15 +10,18 @@ const code = [
   ["video.addEventListener('playing'", "video.addEventListener('waiting'"],
   ["video.addEventListener('pause'", "video.addEventListener('ended'"],
   ['function readHistory()', 'function historyCard('],
+  ['function followedSeenKey(', 'function updateFollowedVideos('],
 ].map(([start, end]) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)))).join('\n');
 
-function playerHarness() {
+function playerHarness(creator = null) {
   const storage = new Map([['progress:course', '17'], ['progress:course:p2', '60']]);
   const handlers = new Map();
   const context = vm.createContext({
     current: { bvid: 'course', page: 2, pages: 101, title: 'Course', owner: 'Teacher', duration: 3600, errors: [], startupMs: null },
     progressReady: false, lastSavedPosition: 60, waitingAt: null, startingAt: 0,
     historyKey: () => 'history', markLibraryStale() {},
+    accountIdentity: 'viewer', followedRow: { querySelector: selector =>
+      selector === 'button[data-latest-bvid="course"]' ? creator : null },
     progressKey: (bvid, page) => `progress:${bvid}${page > 1 ? `:p${page}` : ''}`,
     localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)) },
     qualityMenu: {}, qualitySwitch: { setAttribute() {} }, clearSubtitles() {},
@@ -81,4 +84,26 @@ test('a genuinely completed part still clears its resume position', () => {
   context.saveProgress();
   assert.equal(storage.get('progress:course:p2'), '0');
   assert.deepEqual(JSON.parse(storage.get('history')), []);
+});
+
+test('saving watched progress clears the latest-video badge for the current account', () => {
+  let updated = true;
+  const avatar = { removeAttribute() { updated = false; } };
+  const creator = {
+    dataset: { mid: '42', name: 'Teacher', publishedAt: '100' },
+    querySelector(selector) {
+      if (selector === '[data-updated]') return updated ? avatar : null;
+      return selector === '.creator-face' ? avatar : null;
+    },
+    setAttribute() {},
+  };
+  const { context, storage } = playerHarness(creator);
+  context.progressReady = true;
+  context.video.currentTime = 4;
+  context.saveProgress();
+  assert.equal(updated, true);
+  context.video.currentTime = 5;
+  context.saveProgress();
+  assert.equal(updated, false);
+  assert.equal(storage.get('following-seen:viewer:42'), '100');
 });

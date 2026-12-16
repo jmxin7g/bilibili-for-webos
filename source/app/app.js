@@ -97,7 +97,7 @@ dashPlayer.addEventListener('error', event => showError(event.detail));
 dashPlayer.addEventListener('adaptation', updatePlaybackQuality);
 window.playbackSessions = [];
 
-// Sidebar: focusing an entry shows its page; Right enters the page, Left or Back from the page returns here.
+// Top navigation: Left/Right highlight tabs, Down or OK enters a page.
 const navItems = Array.from(document.querySelectorAll('.nav-item'));
 const pages = Array.from(document.querySelectorAll('.page'));
 let activePage = 'browse';
@@ -118,14 +118,36 @@ function showPage(name) {
     else item.removeAttribute('aria-current');
   }
   if (changed) window.scrollTo(0, pagePositions.get(name) || 0);
-  updateNavPill();
+  if (changed && name === 'following') {
+    orderFollowedCreators();
+    followedRow.scrollLeft = 0;
+    const previous = pageSelections.get(name);
+    if (previous && followedRow.contains(previous)) pageSelections.delete(name);
+  }
   // Reentering an account page refreshes its contents.
-  if (libraryPages[name]) { showLibraryShelf(); loadLibrary(); }
+  if (libraryPages[name]) {
+    showLibraryShelf();
+    loadLibrary().then(() => {
+      if (activePage !== name || !pendingLibraryTab || document.activeElement !== pendingLibraryTab) return;
+      pendingLibraryTab = null;
+      if (pageFocusables().length) enterPage();
+    });
+  }
   if (changed) setAmbient(name === 'browse' ? '' : (libraryPages[name] ? document.getElementById(libraryPages[name]) : pageSection(name)).querySelector('.video-card img[src]')?.src || '');
-  if (name === 'regions' && !regionState.loaded) selectRegion(regions[0].rid, false);
+  if (name === 'regions' && !regionState.loaded) selectRegion(regions[0][0], false);
 }
 window.showPage = showPage;
-function activeNav() { return navItems.find(item => item.dataset.page === activePage); }
+let beforeSettings = 'browse';
+function openSettingsPage() {
+  if (activePage !== 'settings') beforeSettings = activePage;
+  showPage('settings');
+  enterPage();
+}
+function leaveSettings() {
+  showPage(beforeSettings);
+  enterPage();
+}
+function activeNav() { return activePage === 'settings' ? navProfile : navItems.find(item => item.dataset.page === activePage); }
 function pageFocusables() {
   return Array.from(pageSection(activePage).querySelectorAll('button, input, select, [tabindex="0"]')).filter(element => !element.disabled && element.tabIndex >= 0 && element.offsetParent !== null);
 }
@@ -148,10 +170,15 @@ function returnToPageTop() {
   window.scrollTo(0, 0);
   for (let element = top.parentElement; element; element = element.parentElement) if (element.scrollTop > 0) element.scrollTop = 0;
 }
+let pendingLibraryTab = null;
+document.addEventListener('focusin', event => {
+  if (event.target !== pendingLibraryTab) pendingLibraryTab = null;
+});
 function enterPage() {
   // Search starts on its keyboard, as on Apple TV.
   if (activePage === 'search' && !pageSelections.get('search')?.isConnected) { keyboardTarget().focus({ preventScroll: true }); return; }
   const targets = pageFocusables();
+  pendingLibraryTab = !targets.length && libraryPages[activePage] ? activeNav() : null;
   const previous = pageSelections.get(activePage);
   (targets.includes(previous) ? previous : (targets[0] || activeNav())).focus({ preventScroll: true });
   window.scrollTo(0, pagePositions.get(activePage) || 0);
@@ -161,10 +188,11 @@ function enterPage() {
 // handling; when the press leaves focus where it was (nothing further left) and did not page the hero, the
 // sidebar opens. Checked after the press is handled, so it works whatever handler took the key.
 window.addEventListener('keydown', event => {
-  if (event.key !== 'ArrowLeft' || !player.hidden || overlayOpen()) return;
+  if (!['ArrowLeft', 'ArrowUp'].includes(event.key) || !player.hidden || overlayOpen() || activePage === 'settings') return;
   if (document.querySelector('dialog[open]')) return;
   const from = document.activeElement;
   if (!from?.closest?.('.page') || from.matches('input, textarea')) return;
+  if (event.key === 'ArrowUp' && (activePage === 'browse' || window.scrollY > 1)) return;
   const hero = heroIndex;
   setTimeout(() => {
     if (document.activeElement !== from || heroIndex !== hero || !player.hidden || overlayOpen() || document.querySelector('dialog[open]')) return;
@@ -176,7 +204,7 @@ home.addEventListener('focusin', event => {
   if (event.target.closest('.page')) pageSelections.set(activePage, event.target);
 });
 // As in the Apple TV app, moving through the sidebar only moves the highlight (the current page keeps a soft
-// one); OK switches to the highlighted page and enters it, Right returns to the current page.
+// one); OK switches to the highlighted page and enters it, Down enters the highlighted page.
 for (const item of navItems) {
   item.addEventListener('click', () => {
     if (!item.dataset.page) return;
@@ -221,6 +249,10 @@ function saveProgress() {
   if (current && progressReady && video.readyState >= 1) {
     localStorage.setItem(progressKey(current.bvid, current.page), String(video.ended ? 0 : video.currentTime));
     recordHistory();
+    if (video.currentTime >= 5) {
+      const creator = followedRow.querySelector(`button[data-latest-bvid="${current.bvid}"]`);
+      if (creator?.querySelector('[data-updated]')) markFollowedSeen(creator, Number(creator.dataset.publishedAt));
+    }
     lastSavedPosition = video.currentTime;
   }
 }
@@ -535,6 +567,7 @@ document.addEventListener('keydown', event => {
   }
   if (player.hidden && (event.key === 'Escape' || event.keyCode === 461) && !navItems.includes(document.activeElement) && !document.querySelector('#login-dialog').open) {
     event.preventDefault();
+    if (activePage === 'settings') { leaveSettings(); return; }
     // Back on a scrolled page first returns to its top (focus on the page's first control); only at the top
     // does Back open the sidebar.
     if (awayFromPageTop()) { returnToPageTop(); return; }
@@ -555,21 +588,32 @@ document.addEventListener('keydown', event => {
   if (player.hidden && navItems.includes(document.activeElement)) {
     event.preventDefault();
     const index = navItems.indexOf(document.activeElement);
-    // Up from the first entry reaches the profile at the top of the sidebar (Apple TV's profile switcher).
-    if (event.key === 'ArrowUp' && index === 0) { navProfile.focus({ preventScroll: true }); return; }
-    const target = event.key === 'ArrowUp' ? navItems[Math.max(0, index - 1)] : event.key === 'ArrowDown' ? navItems[Math.min(navItems.length - 1, index + 1)] : null;
-    if (target) target.focus({ preventScroll: true });
-    if (event.key === 'ArrowRight') { activeNav().focus({ preventScroll: true }); enterPage(); }
+    const item = navItems[index];
+    if (event.key === 'ArrowLeft') navItems[Math.max(0, index - 1)].focus({ preventScroll: true });
+    if (event.key === 'ArrowRight') (navItems[index + 1] || navProfile).focus({ preventScroll: true });
+    if (event.key === 'ArrowDown') {
+      if (item === activeNav()) enterPage();
+      else item.click();
+    }
     return;
   }
   // Preserve normal caret movement while editing a BV number.
   if ((document.activeElement === input || document.activeElement.id === 'search-input') && ['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
   event.preventDefault();
+  if (player.hidden && activePage === 'settings') {
+    if (event.key === 'ArrowLeft') return;
+    const rows = pageFocusables();
+    const index = rows.indexOf(document.activeElement);
+    const next = index + (event.key === 'ArrowUp' ? -1 : 1);
+    // Keep the read-only About rows reachable past the last focusable button.
+    if (next < 0) settingsList.scrollTop = 0;
+    else if (next >= rows.length) settingsList.scrollTop = settingsList.scrollHeight;
+    else rows[next].focus({ preventScroll: true });
+    return;
+  }
   const targets = player.hidden ? [...pageFocusables(), ...(homeRetry.hidden ? [] : [homeRetry])] : Array.from(document.querySelectorAll('#controls button:not([hidden])')).filter(button => button.getClientRects().length);
   const index = targets.indexOf(document.activeElement);
   if (player.hidden && ['ArrowLeft', 'ArrowUp'].includes(event.key) && index <= 0) { return; }
-  // Settings is a vertical list: Left stays in place, Up/Down move between rows.
-  if (player.hidden && activePage === 'settings' && event.key === 'ArrowLeft') { return; }
   // Player: the option capsules sit on their own row at the bottom right (as on Apple TV), so Down from the
   // centre buttons enters that row and Up leaves it; Left/Right still walk every visible button.
   if (!player.hidden && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
@@ -722,7 +766,8 @@ async function loadSearch(moveFocus = true) {
     for (const item of data.items) {
       if (seen.has(item.bvid)) continue;
       seen.add(item.bvid);
-      searchGrid.append(videoCard(item, `${item.owner} · ${item.duration}`));
+      const duration = String(item.duration || '').replace(/:(\d)(?=:|$)/g, ':0$1');
+      searchGrid.append(videoCard(item, [item.owner, duration].filter(Boolean).join(' · ')));
     }
     searchRequests.advance(request);
     searchMore.hidden = data.noMore;
@@ -816,7 +861,8 @@ async function loadTrending() {
       const row = document.createElement('li');
       const button = document.createElement('button');
       const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = index + 1;
-      button.append(rank, document.createTextNode(item.label));
+      const label = document.createElement('span'); label.className = 'trend-label'; label.textContent = item.label;
+      button.append(rank, label);
       button.addEventListener('click', () => { searchInput.value = item.keyword; searchForm.requestSubmit(); });
       row.append(button);
       return row;
@@ -996,7 +1042,7 @@ function coverAt(url, width) {
 }
 // Shared card for shelves and grids: artwork, title, one line of detail; selecting it opens the video.
 function videoCard(item, detailText, direct = false) {
-  const card = document.createElement('button'); card.className = 'video-card'; card.dataset.bvid = item.bvid;
+  const card = document.createElement('button'); card.className = 'video-card'; if (item.bvid) card.dataset.bvid = item.bvid;
   // Artwork sits in its own rounded frame so the focus sheen and progress line can overlay it.
   const art = document.createElement('span'); art.className = 'art';
   const image = document.createElement('img'); image.alt = ''; image.referrerPolicy = 'no-referrer'; image.decoding = 'async';
@@ -1004,11 +1050,33 @@ function videoCard(item, detailText, direct = false) {
   image.loading = 'lazy';
   if (item.cover) image.src = coverAt(item.cover, 640);
   art.append(image);
+  if (item.duration > 0 && detailText === item.owner + ' · ' + clock(item.duration)) {
+    const duration = document.createElement('span');
+    duration.className = 'duration';
+    duration.textContent = clock(item.duration);
+    art.append(duration);
+    detailText = item.owner;
+  }
   const title = document.createElement('strong'); title.textContent = item.title;
   const detail = document.createElement('span'); detail.className = 'detail'; detail.textContent = detailText;
   card.append(art, title, detail);
-  card.addEventListener('click', () => {
+  card.addEventListener('click', async () => {
     if (start.disabled) return;
+    if (item.season) {
+      regionStatus.textContent = '正在加载剧集…';
+      card.addEventListener('blur', () => { regionStatus.textContent = ''; }, { once: true });
+      const isCurrent = () => document.activeElement === card && activePage === 'regions' && !overlayOpen();
+      try {
+        const episode = await serviceRequest(`/season?ref=${item.season}`);
+        if (isCurrent()) {
+          regionStatus.textContent = '';
+          openDetail({ ...episode, ...item }, card);
+        }
+      } catch (error) {
+        if (isCurrent()) regionStatus.textContent = `剧集加载失败：${error.message}`;
+      }
+      return;
+    }
     if (!direct) { openDetail(item, card); return; }
     requestedPart = item.page || 1;
     input.value = item.bvid;
@@ -1223,22 +1291,37 @@ heroPlay.addEventListener('click', () => {
 // neighbouring row, the hero above the first row, and the sidebar from the first card.
 const shelfRows = [historyRow, recommendGrid];
 function focusCard(card) {
+  if (card.parentElement === recommendGrid) {
+    // This grid has no horizontal scroller. Measure before focus changes styles.
+    const top = Math.max(0, card.getBoundingClientRect().top + window.scrollY - innerHeight * .2);
+    card.focus({ preventScroll: true });
+    if (Math.abs(window.scrollY - top) > 1) window.scrollTo(0, top);
+    return;
+  }
   card.focus({ preventScroll: true });
   card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   const shelf = card.closest('.shelf');
   // 推荐 shelves, as on Apple TV: the focused row settles just below the top-left page pill (the hero scrolls
   // away instead of half its buttons staying under the pill); other pages keep the nearest scroll.
-  if (shelfRows.includes(card.parentElement)) window.scrollTo(0, Math.max(0, (card.parentElement === recommendGrid ? card : shelf).getBoundingClientRect().top + window.scrollY - innerHeight * (card.parentElement === recommendGrid ? .2 : .12)));
+  if (shelfRows.includes(card.parentElement)) window.scrollTo(0, Math.max(0, shelf.getBoundingClientRect().top + window.scrollY - innerHeight * .12));
   else shelf.scrollIntoView({ block: 'nearest' });
 }
 function nearestCard(row, from) {
   const x = from.getBoundingClientRect().left;
-  return Array.from(row.children).reduce((best, card) => Math.abs(card.getBoundingClientRect().left - x) < Math.abs(best.getBoundingClientRect().left - x) ? card : best);
+  let best, distance = Infinity;
+  for (const candidate of row.children) {
+    const delta = Math.abs(candidate.getBoundingClientRect().left - x);
+    if (delta < distance) { best = candidate; distance = delta; }
+    if (row === recommendGrid && candidate.nextElementSibling &&
+        candidate.nextElementSibling.offsetTop !== candidate.offsetTop) break;
+  }
+  return best;
 }
 function visibleRows() { return shelfRows.filter(row => row.children.length && !row.closest('.shelf').hidden); }
 for (const row of shelfRows) row.addEventListener('keydown', event => {
-  const cards = Array.from(row.children);
-  const index = cards.indexOf(document.activeElement);
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+  const cards = row.children;
+  const index = Array.prototype.indexOf.call(cards, document.activeElement);
   if (index < 0) return;
   const rows = visibleRows();
   const rowIndex = rows.indexOf(row);
@@ -1248,14 +1331,14 @@ for (const row of shelfRows) row.addEventListener('keydown', event => {
     target = cards[Math.min(cards.length - 1, index + 1)];
     if (row === grid && index >= cards.length - 4 && !popularDone && !loadMore.disabled) loadPopular();
   }
-  if (event.key === 'ArrowUp') target = rowIndex > 0 ? nearestCard(rows[rowIndex - 1], cards[index]) : heroPlay;
+  if (event.key === 'ArrowUp' && row !== recommendGrid) target = heroPlay;
   if (event.key === 'ArrowDown') target = rowIndex < rows.length - 1 ? nearestCard(rows[rowIndex + 1], cards[index]) : cards[index];
   if (row === recommendGrid) {
     const columns = getComputedStyle(recommendGrid).gridTemplateColumns.split(' ').length;
     if (event.key === 'ArrowDown' && index >= cards.length - columns * 2 && recommendRetry.hidden) loadRecommend(false, true);
     if (event.key === 'ArrowLeft') target = index % columns > 0 ? cards[index - 1] : document.activeElement;
     if (event.key === 'ArrowRight') target = index % columns < columns - 1 ? cards[Math.min(index + 1, cards.length - 1)] : cards[index];
-    if (event.key === 'ArrowUp' && index >= columns) target = cards[index - columns];
+    if (event.key === 'ArrowUp') target = index >= columns ? cards[index - columns] : rowIndex > 0 ? nearestCard(rows[rowIndex - 1], cards[index]) : heroPlay;
     if (event.key === 'ArrowDown') target = index < Math.floor((cards.length - 1) / columns) * columns ? cards[Math.min(index + columns, cards.length - 1)] : recommendRetry.hidden ? cards[index] : recommendRetry;
   } else if (event.key === 'ArrowDown' && rowIndex === rows.length - 1 && !recommendRetry.hidden) {
     target = recommendRetry;
@@ -1280,7 +1363,7 @@ document.querySelector('.hero-actions').addEventListener('keydown', event => {
     if (index < actions.length - 1) target = actions[index + 1];
     else { event.preventDefault(); stepHero(1); return; }
   }
-  if (event.key === 'ArrowUp') target = document.activeElement;
+  if (event.key === 'ArrowUp') target = activeNav();
   if (event.key === 'ArrowDown') target = visibleRows()[0]?.firstElementChild || (recommendRetry.hidden ? null : recommendRetry);
   if (!target) return;
   event.preventDefault();
@@ -1317,14 +1400,15 @@ window.addEventListener('accountchange', updateProfile);
 const navProfile = document.querySelector('#nav-profile');
 navProfile.addEventListener('click', () => openProfilePicker());
 navProfile.addEventListener('keydown', event => {
-  if (event.key === 'ArrowDown' || event.key === 'ArrowRight' || event.key === 'Escape' || event.keyCode === 461) {
-    event.preventDefault();
-    event.stopPropagation();
-    const target = event.key === 'ArrowDown' ? navItems[0] : activeNav();
-    target.focus({ preventScroll: true });
-    if (event.key === 'ArrowRight') enterPage();
+  if (!event.key.startsWith('Arrow') && event.key !== 'Escape' && event.keyCode !== 461) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.key === 'ArrowLeft') navItems.at(-1).focus({ preventScroll: true });
+  else if (event.key === 'ArrowDown') enterPage();
+  else if (event.key === 'Escape' || event.keyCode === 461) {
+    if (activePage === 'settings') leaveSettings();
+    else activeNav().focus({ preventScroll: true });
   }
-  if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') event.preventDefault();
 });
 document.querySelector('#sidebar').addEventListener('focusin', () => {
   document.querySelector('#hero-video').pause();
@@ -1385,7 +1469,7 @@ function showDetail(item) {
   detailPlay.focus({ preventScroll: true });
   serviceRequest(`/detail?bvid=${encodeURIComponent(item.bvid)}`).then(data => {
     if (generation !== detailGeneration) return;
-    if (data.title) { document.querySelector('#detail-title').textContent = data.title; document.querySelector('#detail-mini-title').textContent = data.title; }
+    if (data.title && !item.season) { document.querySelector('#detail-title').textContent = data.title; document.querySelector('#detail-mini-title').textContent = data.title; }
     document.querySelector('#detail-desc').textContent = data.desc && data.desc !== '-' ? data.desc : '';
     fillDetailSections(data);
     if (data.cover && !item.cover) { image.src = coverAt(data.cover, 1920); document.querySelector('#detail-blur').src = coverAt(data.cover, 640); }
@@ -1450,8 +1534,17 @@ function openDetail(item, card) {
   detailStack.push(item);
   showOverlay(item);
 }
-function openUp(mid) {
-  detailStack.push({ up: mid, page: 0, more: true, items: [], profile: null, error: '', loading: false });
+function openUp(mid, card) {
+  if (card) {
+    detailOrigin = card;
+    detailOriginScroll = window.scrollY;
+    detailStack.length = 0;
+    home.hidden = true;
+  }
+  detailStack.push({
+    up: mid, page: 0, more: true, items: [], profile: null, error: '', loading: false,
+    ...(card ? { followedCard: card, openedAt: Math.floor(Date.now() / 1000), account: accountIdentity } : {}),
+  });
   showOverlay(detailStack[detailStack.length - 1]);
 }
 function backDetail() {
@@ -1638,6 +1731,8 @@ function showLaterState(bvid, generation) {
 detailLater.addEventListener('click', () => toggleLater(detailLater, text => { document.querySelector('#detail-status').textContent = text; }));
 // Account library: the logged-in account's following feed, watch later, cloud history and favourites as shelves.
 const libraryRows = ['following-row', 'later-row', 'cloud-history-row', 'folder-row', 'favorite-row'].map(id => document.getElementById(id));
+const followedRow = document.querySelector('#followed-creators');
+const followedStatus = document.querySelector('#followed-status');
 const libraryStatus = document.querySelector('#library-status');
 const libraryLogin = document.querySelector('#library-login');
 let libraryGeneration = 0;
@@ -1653,10 +1748,10 @@ function markLibraryStale(...keys) { for (const key of keys.length ? keys : Obje
 // at the same position, so a refresh never drops focus to the page body.
 function replaceKeepingFocus(row, nodes) {
   const active = document.activeElement;
-  const had = active && row.contains?.(active) ? { bvid: active.dataset.bvid, folder: active.dataset.folder, index: Array.from(row.children).indexOf(active) } : null;
+  const had = active && row.contains?.(active) ? { bvid: active.dataset.bvid, folder: active.dataset.folder, mid: active.dataset.mid, index: Array.from(row.children).indexOf(active) } : null;
   row.replaceChildren(...nodes);
   if (!had) return;
-  const same = nodes.find(node => (had.bvid && node.dataset.bvid === had.bvid) || (had.folder && node.dataset.folder === had.folder));
+  const same = nodes.find(node => (had.bvid && node.dataset.bvid === had.bvid) || (had.folder && node.dataset.folder === had.folder) || (had.mid && node.dataset.mid === had.mid));
   const target = same || nodes[Math.min(had.index, nodes.length - 1)];
   if (target) { target.focus({ preventScroll: true }); if (!same) target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   else (pageFocusables()[0] || activeNav()).focus({ preventScroll: true });
@@ -1664,9 +1759,21 @@ function replaceKeepingFocus(row, nodes) {
 function libraryCard(item, detailText) { return videoCard(item, detailText ?? `${item.owner} · ${clock(item.duration)}`); }
 function historyText(item) { return item.progress === -1 ? `${item.owner} · 已看完` : item.progress > 0 ? `${item.owner} · 看到 ${clock(item.progress)}` : `${item.owner} · ${clock(item.duration)}`; }
 function showShelf(row, items, append, text) {
-  const cards = items.map(item => libraryCard(item, text?.(item)));
+  const cards = items.map(item => {
+    const card = libraryCard(item, text?.(item));
+    if (row.id === 'cloud-history-row' && (item.progress === -1 || item.progress > 0 && item.duration > 0)) {
+      const bar = document.createElement('span');
+      bar.className = 'card-progress';
+      const fill = document.createElement('i');
+      fill.style.width = (item.progress === -1 ? 100 : Math.min(100, item.progress * 100 / item.duration)) + '%';
+      bar.append(fill);
+      card.querySelector('.art').append(bar);
+    }
+    return card;
+  });
   if (append) row.append(...cards.filter(card => !row.querySelector(`[data-bvid="${card.dataset.bvid}"]`))); else replaceKeepingFocus(row, cards);
-  row.closest('.shelf').hidden = row.closest('.shelf').id !== 'favorites-shelf' && row.children.length === 0;
+  row.closest('.shelf').hidden = row.closest('.shelf').id !== 'favorites-shelf' && !row.children.length &&
+    (row !== libraryRows[0] || !followedRow.children.length && !followedStatus.textContent);
   showLibraryShelf();
 }
 // Each library entry shows its own shelf as a grid; an empty one says so once the library has loaded.
@@ -1687,7 +1794,7 @@ function showLibraryShelf() {
   libraryEmpty.hidden = !(done && shelf.hidden);
   libraryEmpty.textContent = `${name}里还没有视频。`;
 }
-function libraryGridOf(shelf) { return shelf?.id === 'favorites-shelf' ? libraryRows[4] : shelf?.querySelector('.row'); }
+function libraryGridOf(shelf) { return shelf?.id === 'favorites-shelf' ? libraryRows[4] : shelf?.querySelector('.row:not(.folder-row)'); }
 // A request is dropped when the account switched or a forced refresh of the same list started after it.
 async function libraryRequest(key, path, force = false) {
   if (libraryState.busy.has(key) && !force) return null;
@@ -1705,6 +1812,78 @@ async function libraryRequest(key, path, force = false) {
     throw error;
   } finally { if (busy.get(key) === token) busy.delete(key); }
 }
+function followedSeenKey(mid) { return `following-seen:${accountIdentity}:${mid}`; }
+function markFollowedSeen(button, publishedAt) {
+  const key = followedSeenKey(button.dataset.mid);
+  localStorage.setItem(key, String(Math.max(Number(localStorage.getItem(key)), publishedAt)));
+  button.querySelector('.creator-face').removeAttribute('data-updated');
+  button.setAttribute('aria-label', button.dataset.name);
+}
+function updateFollowedVideos(videos) {
+  for (const video of videos) {
+    if (!video.mid || !video.publishedAt) continue;
+    const button = followedRow.querySelector(`button[data-mid="${video.mid}"]`);
+    if (!button || video.publishedAt <= Number(button.dataset.publishedAt || 0)) continue;
+    button.dataset.latestBvid = video.bvid;
+    button.dataset.publishedAt = video.publishedAt;
+    const seen = Number(localStorage.getItem(followedSeenKey(video.mid)));
+    if (seen && video.publishedAt > seen) {
+      button.querySelector('.creator-face').dataset.updated = '';
+      button.setAttribute('aria-label', `${button.dataset.name}，有新视频`);
+    }
+  }
+}
+function orderFollowedCreators() {
+  const buttons = Array.from(followedRow.children);
+  const rank = button => {
+    if (button.dataset.mid === 'more') return 3;
+    if (button.querySelector('[data-updated]')) return 0;
+    return localStorage.getItem(followedSeenKey(button.dataset.mid)) ? 2 : 1;
+  };
+  const ordered = [...buttons].sort((left, right) => rank(left) - rank(right));
+  if (ordered.some((button, index) => button !== buttons[index])) replaceKeepingFocus(followedRow, ordered);
+}
+function renderFollowedCreators({ items, more }, page = 1, previousMore) {
+  const existing = page === 1 ? new Set() : new Set(Array.from(followedRow.children, button => button.dataset.mid));
+  const buttons = items.filter(item => !existing.has(item.mid)).map(item => {
+    const button = document.createElement('button');
+    button.dataset.mid = item.mid;
+    button.dataset.name = item.name;
+    const updated = item.updated && !localStorage.getItem(followedSeenKey(item.mid));
+    button.setAttribute('aria-label', updated ? `${item.name}，有新动态` : item.name);
+    const avatar = document.createElement('span');
+    avatar.className = 'creator-face';
+    if (updated) avatar.dataset.updated = '';
+    fillAvatar(avatar, item.face, item.name);
+    button.append(avatar);
+    button.addEventListener('click', () => openUp(item.mid, button));
+    return button;
+  });
+  if (more) {
+    const button = document.createElement('button');
+    button.textContent = '更多关注';
+    button.dataset.mid = 'more';
+    button.addEventListener('click', async () => {
+      followedStatus.textContent = '';
+      try {
+        const data = await libraryRequest('followed', `/me/following-creators?page=${page + 1}`);
+        if (data) renderFollowedCreators(data, page + 1, button);
+      } catch (error) {
+        followedStatus.textContent = `关注列表加载失败：${error.message}`;
+      }
+    });
+    buttons.push(button);
+  }
+  if (!previousMore) { replaceKeepingFocus(followedRow, buttons); return; }
+  const restore = document.activeElement === previousMore;
+  previousMore.replaceWith(...buttons);
+  orderFollowedCreators();
+  if (restore) {
+    const target = buttons[0] || followedRow.lastElementChild;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
 async function loadLibrary(force = false) {
   const key = libraryKeys[activePage];
   if (!key || (libraryState.busy.has(key) && !force)) return;
@@ -1714,6 +1893,7 @@ async function loadLibrary(force = false) {
   libraryLogin.hidden = true;
   // A forced refresh of 收藏 also drops a pending folder page.
   if (force && key === 'favorites') libraryState.keyGen.favorite = (libraryState.keyGen.favorite || 0) + 1;
+  if (key === 'following') libraryState.keyGen.followed = (libraryState.keyGen.followed || 0) + 1;
   const request = libraryRequest(key, libraryPaths[key], force);
   showLibraryShelf();
   let data, error;
@@ -1721,6 +1901,7 @@ async function loadLibrary(force = false) {
   if (generation !== libraryGeneration || (!data && !error)) { showLibraryShelf(); return; }
   if (error && /登录/.test(error.message)) {
     for (const row of libraryRows) { row.replaceChildren(); row.closest('.shelf').hidden = true; }
+    followedRow.replaceChildren(); followedStatus.textContent = '';
     libraryState.loadedAt = {}; libraryState.seen.clear(); libraryState.errors = {};
     libraryLogin.hidden = false;
     libraryStatus.textContent = '登录后可以查看关注、观看历史和收藏。';
@@ -1733,7 +1914,15 @@ async function loadLibrary(force = false) {
   else {
     delete libraryState.errors[key];
     libraryState.loadedAt[key] = Date.now();
-    if (key === 'following') { showShelf(libraryRows[0], data.items); libraryState.following = data.offset; libraryState.followingMore = data.more; }
+    if (key === 'following') {
+      followedStatus.textContent = data.creatorsError ? `关注列表加载失败：${data.creatorsError}` : '';
+      if (data.creators) renderFollowedCreators(data.creators);
+      updateFollowedVideos(data.items);
+      orderFollowedCreators();
+      showShelf(libraryRows[0], data.items);
+      libraryState.following = data.offset;
+      libraryState.followingMore = data.more;
+    }
     if (key === 'later') showShelf(libraryRows[1], data.items);
     if (key === 'history') { showShelf(libraryRows[2], data.items, false, historyText); libraryState.history = data.cursor; libraryState.historyMore = data.more; }
     if (key === 'favorites') {
@@ -1772,7 +1961,7 @@ async function openFolder(id, focusFirst = true) {
 async function libraryMore(row) {
   if (row === libraryRows[0] && libraryState.followingMore) {
     const data = await libraryRequest('following', `/me/following?offset=${libraryState.following}`).catch(() => null);
-    if (data) { showShelf(row, data.items, true); libraryState.following = data.offset; libraryState.followingMore = data.more; }
+    if (data) { updateFollowedVideos(data.items); showShelf(row, data.items, true); libraryState.following = data.offset; libraryState.followingMore = data.more; }
   } else if (row === libraryRows[2] && libraryState.historyMore) {
     const data = await libraryRequest('history', `/me/history?max=${libraryState.history.max}&view_at=${libraryState.history.viewAt}`).catch(() => null);
     if (data) { showShelf(row, data.items, true, historyText); libraryState.history = data.cursor; libraryState.historyMore = data.more; }
@@ -1787,7 +1976,7 @@ document.querySelector('#page-library').addEventListener('keydown', event => {
   const active = document.activeElement;
   const shelf = document.querySelector('.library-content > .shelf.current');
   const grid = libraryGridOf(shelf);
-  const folders = shelf?.id === 'favorites-shelf' ? libraryRows[3] : null;
+  const folders = shelf?.id === 'favorites-shelf' ? libraryRows[3] : shelf?.id === 'following-shelf' ? followedRow : null;
   let target;
   // Left from the first column and Up from the top row go back to the sidebar.
   if (folders?.contains(active)) {
@@ -1813,12 +2002,7 @@ document.querySelector('#page-library').addEventListener('keydown', event => {
   if (target !== activeNav()) target.scrollIntoView({ block: 'nearest' });
   if (event.key === 'ArrowUp' && (folders?.contains(active) || Array.from(grid.children).indexOf(active) < libraryGridColumns)) window.scrollTo(0, 0);
 });
-libraryLogin.addEventListener('click', () => {
-  const settings = navItems.find(item => item.dataset.page === 'settings');
-  settings.focus({ preventScroll: true });
-  showPage('settings');
-  enterPage();
-});
+libraryLogin.addEventListener('click', openSettingsPage);
 libraryLogin.addEventListener('keydown', event => {
   if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') { event.preventDefault(); document.activeElement.focus({ preventScroll: true }); }
 });
@@ -1827,6 +2011,8 @@ window.addEventListener('accountchange', event => {
   libraryGeneration++;
   Object.assign(libraryState, { following: '', followingMore: false, history: null, historyMore: false, folder: null, favoritePage: 1, favoriteMore: false, busy: new Map(), keyGen: {}, loadedAt: {}, seen: new Set(), errors: {} });
   for (const row of libraryRows) { row.replaceChildren(); row.closest('.shelf').hidden = true; }
+  followedRow.replaceChildren();
+  followedStatus.textContent = '';
   libraryStatus.textContent = '';
   libraryStatus.setAttribute('aria-busy', 'false');
   if (libraryPages[activePage]) loadLibrary();
@@ -1995,6 +2181,9 @@ async function loadUpPage(entry) {
     entry.error = '';
     entry.items.push(...data.items);
     if (entry !== upEntry) return;
+    if (entry.page === 1 && entry.followedCard?.isConnected && entry.account === accountIdentity && data.items.length) {
+      markFollowedSeen(entry.followedCard, entry.openedAt);
+    }
     if (data.profile) renderUpProfile(entry.profile);
     const cards = data.items.map(upVideoCard);
     upGrid.append(...cards);
@@ -2050,39 +2239,45 @@ function upKeys(event) {
   if (target) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest' }); }
 }
 
-// 分区: category pills; Enter loads that category's popular videos into the grid.
+// 分区: video channels in the order of the Bilibili channel bar.
 const regions = [
-  { rid: 1, name: '动画' }, { rid: 4, name: '游戏' }, { rid: 36, name: '知识' }, { rid: 188, name: '科技' }, { rid: 160, name: '生活' },
-  { rid: 211, name: '美食' }, { rid: 3, name: '音乐' }, { rid: 129, name: '舞蹈' }, { rid: 234, name: '运动' }, { rid: 223, name: '汽车' },
-  { rid: 217, name: '动物圈' }, { rid: 181, name: '影视' }, { rid: 5, name: '娱乐' }, { rid: 119, name: '鬼畜' }, { rid: 155, name: '时尚' },
+  ['c/douga', '动画'], ['anime', '番剧'], ['movie', '电影'], ['guochuang', '国创'],
+  ['tv', '电视剧'], ['variety', '综艺'], ['documentary', '纪录片'], ['c/game', '游戏'],
+  ['c/kichiku', '鬼畜'], ['c/music', '音乐'], ['c/dance', '舞蹈'], ['c/cinephile', '影视'],
+  ['c/ent', '娱乐'], ['c/knowledge', '知识'], ['c/tech', '科技数码'], ['c/information', '资讯'],
+  ['c/food', '美食'], ['c/shortplay', '小剧场'], ['c/car', '汽车'], ['c/fashion', '时尚美妆'],
+  ['c/sports', '体育运动'], ['c/animal', '动物'], ['c/vlog', 'vlog'], ['c/painting', '绘画'],
+  ['c/ai', '人工智能'], ['c/home', '家装房产'], ['c/outdoors', '户外潮流'], ['c/gym', '健身'],
+  ['c/handmake', '手工'], ['c/travel', '旅游出行'], ['c/rural', '三农'], ['c/parenting', '亲子'],
+  ['c/health', '健康'], ['c/emotion', '情感'], ['c/life_joy', '生活兴趣'], ['c/life_experience', '生活经验'],
 ];
 const regionTabs = document.querySelector('#region-tabs');
 const regionGrid = document.querySelector('#region-grid');
 const regionStatus = document.querySelector('#region-status');
 const regionLoading = document.querySelector('#region-loading');
 const regionRetry = document.querySelector('#region-retry');
-const regionState = { loaded: false, rid: null, request: 0, cache: new Map() };
-regionTabs.replaceChildren(...regions.map(region => {
+const regionState = { loaded: false, channel: null, request: 0, cache: new Map() };
+regionTabs.replaceChildren(...regions.map(([channel, name]) => {
   const button = document.createElement('button');
-  button.dataset.rid = region.rid;
-  button.textContent = region.name;
-  button.addEventListener('click', () => selectRegion(region.rid, true, true));
+  button.dataset.channel = channel;
+  button.textContent = name;
+  button.addEventListener('click', () => selectRegion(channel, true, true));
   return button;
 }));
-async function selectRegion(rid, focusFirst, force = false) {
-  if (force) regionState.cache.delete(rid);
+async function selectRegion(channel, focusFirst, force = false) {
+  if (force) regionState.cache.delete(channel);
   const request = ++regionState.request;
   regionState.loaded = true;
-  regionState.rid = rid;
-  const tab = regionTabs.querySelector(`[data-rid="${rid}"]`);
-  for (const button of regionTabs.children) button.setAttribute('aria-pressed', String(Number(button.dataset.rid) === rid));
+  regionState.channel = channel;
+  const tab = regionTabs.querySelector(`[data-channel="${channel}"]`);
+  for (const button of regionTabs.children) button.setAttribute('aria-pressed', String(button.dataset.channel === channel));
   if (regionGrid.contains(document.activeElement) || document.activeElement === regionRetry) tab.focus({ preventScroll: true });
   regionStatus.textContent = '';
   regionRetry.hidden = true;
   regionGrid.inert = true;
   for (const card of regionGrid.querySelectorAll('button')) card.disabled = true;
   regionGrid.setAttribute('aria-busy', 'true');
-  regionLoading.hidden = regionState.cache.has(rid);
+  regionLoading.hidden = regionState.cache.has(channel);
   if (!regionGrid.children.length) {
     regionGrid.replaceChildren(...Array.from({ length: 8 }, () => {
       const card = document.createElement('div');
@@ -2096,10 +2291,10 @@ async function selectRegion(rid, focusFirst, force = false) {
     if (regionState.request === request) regionStatus.textContent = '加载时间较长…';
   }, 3000);
   try {
-    const items = regionState.cache.get(rid) || (await serviceRequest(`/region?rid=${rid}`)).items;
+    const items = regionState.cache.get(channel) || (await serviceRequest(`/region?channel=${encodeURIComponent(channel)}`)).items;
     if (regionState.request !== request) return;
-    regionState.cache.set(rid, items);
-    regionGrid.replaceChildren(...items.map(item => videoCard(item, `${item.owner} · ${clock(item.duration)}`)));
+    regionState.cache.set(channel, items);
+    regionGrid.replaceChildren(...items.map(item => videoCard(item, item.duration ? `${item.owner} · ${clock(item.duration)}` : item.owner)));
     regionGrid.inert = false;
     regionStatus.textContent = items.length ? '' : '这个分区暂时没有视频';
     if (focusFirst && document.activeElement === tab && activePage === 'regions' && regionGrid.firstElementChild) { regionGrid.firstElementChild.focus({ preventScroll: true }); regionGrid.firstElementChild.scrollIntoView({ block: 'nearest' }); }
@@ -2116,7 +2311,7 @@ async function selectRegion(rid, focusFirst, force = false) {
     }
   }
 }
-regionRetry.addEventListener('click', () => selectRegion(regionState.rid, true, true));
+regionRetry.addEventListener('click', () => selectRegion(regionState.channel, true, true));
 regionRetry.addEventListener('keydown', event => {
   if (event.key === 'ArrowUp') {
     event.preventDefault();
@@ -2483,17 +2678,6 @@ scrubber.addEventListener('lostpointercapture', () => {
 });
 video.addEventListener('seeking', () => { if (!player.hidden) showScrubPreview(video.currentTime); });
 
-// Collapsed-sidebar pill: the current page's icon and name (queried here, as showPage can run early).
-function updateNavPill() {
-  const item = document.querySelector(`.nav-item[data-page="${activePage}"]`);
-  const pill = document.querySelector('#nav-pill');
-  if (!item || !pill) return;
-  pill.querySelector('.pill-icon').replaceChildren(...[item.querySelector('svg')].filter(Boolean).map(icon => icon.cloneNode(true)));
-  pill.querySelector('.pill-name').textContent = item.textContent.trim();
-}
-updateNavPill();
-liquidGlass(document.querySelector('#nav-pill'), { bevel: .45, thickness: 1, specular: .8, refract: false });
-
 // Apple TV search: an on-screen keyboard on the left (pinyin/letters and digits, space, delete, clear) and,
 // on the right, suggestions and results that follow every key press. Pinyin typed here ("sheying") comes back
 // from Bilibili's suggestions as Chinese terms ("摄影"), so Chinese search needs no system input method; the
@@ -2651,12 +2835,28 @@ document.querySelector('#page-search').addEventListener('focusin', event => {
 // Settings: the large icon on the left follows the focused group (the heading above the row) — a person for
 // the account rows, the gear otherwise, as the Apple TV app shows it.
 const settingsLayout = document.querySelector('.settings-layout');
+const settingsList = settingsLayout.querySelector('.settings-list');
 function settingsGroup(element) {
   let item = element.closest('.settings-list > *');
   while (item && !item.matches('h2.group-title')) item = item.previousElementSibling;
   return item ? item.textContent.trim() : '';
 }
-document.querySelector('#page-settings').addEventListener('focusin', event => { settingsLayout.dataset.group = settingsGroup(event.target); });
+const settingHelp = {
+  '账号': '切换账号或扫码登录',
+  '播放': '选择默认画质、连续播放和字幕偏好',
+  '弹幕': '调整弹幕的大小、速度和显示范围',
+  '观看记录': '管理保存在这台电视上的观看记录',
+  '关于': '应用信息和版本'
+};
+settingsList.addEventListener('focusin', event => {
+  const row = event.target.closest('.setting-row') || event.target;
+  row.scrollIntoView({ block: 'nearest' });
+  const group = settingsGroup(event.target);
+  if (!group || settingsLayout.dataset.group === group) return;
+  settingsLayout.dataset.group = group;
+  document.querySelector('#setting-context').textContent = group;
+  document.querySelector('#setting-help').textContent = settingHelp[group] || '';
+});
 
 // Settings rows that step through their values with OK or Right (as tvOS option rows), saved per device.
 const settingOptions = {

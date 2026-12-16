@@ -1,6 +1,6 @@
 # Bilibili for WebOS 源码
 
-这是 Bilibili for WebOS **v1.0.4** 的源码。手动侧载和 Homebrew 共用应用 ID `com.bilibiliwebos.app`。两个渠道使用同一个 IPK。
+这是 Bilibili for WebOS **v1.2.1** 的源码。手动侧载和 Homebrew 共用应用 ID `com.bilibiliwebos.app`。两个渠道使用同一个 IPK。
 
 | 位置 | 内容 |
 | --- | --- |

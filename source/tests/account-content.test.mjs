@@ -10,7 +10,7 @@ function harness() {
     return elements.get(id);
   }
   const pending = [], handlers = [];
-  const context = vm.createContext({ document: { getElementById: element, querySelector: element, querySelectorAll: () => [] }, window: { addEventListener: (name, fn) => handlers.push(fn) }, activePage: 'later', libraryPages: { following: 'following-shelf', later: 'later-shelf', 'cloud-history': 'cloud-history-shelf', favorites: 'favorites-shelf' }, videoCard: item => item, clock: String, mergeLocalHistory() {}, serviceRequest: path => new Promise((resolve, reject) => pending.push({ path, resolve, reject })) });
+  const context = vm.createContext({ pendingLibraryTab: null, document: { getElementById: element, querySelector: element, querySelectorAll: () => [] }, window: { addEventListener: (name, fn) => handlers.push(fn) }, activePage: 'later', libraryPages: { following: 'following-shelf', later: 'later-shelf', 'cloud-history': 'cloud-history-shelf', favorites: 'favorites-shelf' }, videoCard: item => item, clock: String, mergeLocalHistory() {}, serviceRequest: path => new Promise((resolve, reject) => pending.push({ path, resolve, reject })) });
   const start = source.indexOf('const libraryRows =');
   const end = source.indexOf("document.querySelector('#page-library').addEventListener", start);
   const handlerStart = source.indexOf("window.addEventListener('accountchange', event => {", end);
@@ -18,7 +18,7 @@ function harness() {
   vm.runInContext(source.slice(start, end) + '\n' + source.slice(handlerStart, handlerEnd), context);
   context.window.scrollY = 0;
   context.window.scrollTo = () => {};
-  Object.assign(context, { pagePositions: new Map(), navItems: [], pages: [], updateNavPill() {}, setAmbient() {} });
+  Object.assign(context, { pagePositions: new Map(), pageSelections: new Map(), navItems: [], pages: [], updateNavPill() {}, setAmbient() {} });
   element('#home').dataset = {};
   const pageStart = source.indexOf('function showPage(name)');
   const pageEnd = source.indexOf('window.showPage =', pageStart);
@@ -90,6 +90,22 @@ test('old account errors cannot replace the new account status', async () => {
 const listPaths = { following: '/me/following', later: '/me/later', 'cloud-history': '/me/history', favorites: '/me/favorites' };
 const rowOf = { following: 'following-row', later: 'later-row', 'cloud-history': 'cloud-history-row', favorites: 'folder-row' };
 const enter = (h, page) => { h.context.activePage = 'browse'; h.element(`${page}-shelf`).querySelector = () => ({ src: '' }); h.context.showPage(page); };
+test('reentering a cached following page moves read creators behind other avatars', () => {
+  const h = harness();
+  const creator = (mid, updated = false) => ({ dataset: { mid }, querySelector: () => updated ? {} : null });
+  const read = creator('1'), fresh = creator('2', true), other = creator('3'), more = creator('more');
+  const row = h.element('#followed-creators');
+  row.children = [read, other, fresh, more];
+  row.contains = button => row.children.includes(button);
+  h.context.accountIdentity = 'viewer';
+  h.context.localStorage = { getItem: key => key === 'following-seen:viewer:1' ? '100' : null };
+  h.context.pageSelections.set('following', read);
+  vm.runInContext('libraryState.loadedAt.following = Date.now()', h.context);
+  enter(h, 'following');
+  assert.deepEqual(row.children.map(button => button.dataset.mid).join(','), '2,3,1,more');
+  assert.equal(h.context.pageSelections.has('following'), false);
+  assert.equal(h.pending.length, 0);
+});
 for (const page of ['following', 'later', 'cloud-history', 'favorites']) {
   test(`entering ${page} requests only its own list`, () => {
     const h = harness();

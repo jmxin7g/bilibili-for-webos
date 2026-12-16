@@ -129,7 +129,8 @@ async function refreshAccounts() {
       button.className = 'row-button';
       button.dataset.mid = item.mid;
       const avatar = document.createElement('span'); avatar.className = 'account-avatar'; fillAvatar(avatar, item.face, item.name);
-      button.append(avatar, item.name);
+      const name = document.createElement('span'); name.className = 'account-name'; name.textContent = item.name;
+      button.append(avatar, name);
       // Membership next to the name, as Bilibili shows it; the current account carries a tick marker.
       if (item.vip) { const vip = document.createElement('span'); vip.className = 'vip'; vip.textContent = item.vip; button.append(vip); }
       if (item.active) { const marker = document.createElement('span'); marker.className = 'marker'; marker.textContent = '当前'; button.append(marker); }
@@ -255,7 +256,14 @@ logoutButton.addEventListener('click', async () => {
 // ticked, plus 添加用户. Opened from the sidebar and after the startup screen ("谁在观看？").
 const profilePicker = document.querySelector('#profile-picker');
 const profileChoices = document.querySelector('#profile-choices');
+const profileSettings = document.querySelector('#profile-settings');
+let lastProfileChoice;
 let pickerReturn = null;
+profileSettings.addEventListener('click', () => {
+  pickerReturn = null;
+  profilePicker.close();
+  openSettingsPage();
+});
 function profileChoice(label, initial, onPick, current, mid, face) {
   const button = document.createElement('button');
   button.className = 'profile-choice';
@@ -273,8 +281,9 @@ function profileChoice(label, initial, onPick, current, mid, face) {
 window.openProfilePicker = async function(title) {
   let data = { accounts: [] };
   try { data = await serviceRequest('/auth/accounts'); } catch (error) { accountStatus.textContent = error.message; }
+  profileSettings.hidden = Boolean(title);
   profilePicker.classList.toggle('panel', !title);
-  document.querySelector('#profile-picker-title').textContent = title || '切换账号';
+  document.querySelector('#profile-picker-title').textContent = title || '账号与设置';
   const loggedIn = !logoutButton.hidden;
   profileChoices.replaceChildren(
     ...data.accounts.map(item => profileChoice(item.name, Array.from(item.name)[0] || '?', async () => {
@@ -300,6 +309,15 @@ profilePicker.addEventListener('keydown', event => {
     event.preventDefault();
     const choices = Array.from(profileChoices.children);
     const index = choices.indexOf(document.activeElement);
+    if (document.activeElement === profileSettings) {
+      if (event.key === 'ArrowUp') (lastProfileChoice?.isConnected ? lastProfileChoice : choices[0]).focus();
+      event.stopPropagation();
+      return;
+    }
+    if (event.key === 'ArrowDown' && !profileSettings.hidden) {
+      lastProfileChoice = document.activeElement;
+      profileSettings.focus();
+    }
     if (event.key === 'ArrowLeft' && index > 0) choices[index - 1].focus();
     if (event.key === 'ArrowRight' && index < choices.length - 1) choices[index + 1].focus();
   }

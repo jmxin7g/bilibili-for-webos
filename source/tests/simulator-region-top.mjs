@@ -15,7 +15,7 @@ try{
   const bottom=await p.evaluate(()=>({scroll:window.scrollY,index:[...regionGrid.children].indexOf(document.activeElement)}));
   assert.ok(bottom.scroll>100,'Must really scroll down');
   for(let i=0;i<rows+2;i++){if(method==='keyboard')await p.keyboard.press('ArrowUp');else{await p.mouse.wheel(0,-100);await p.waitForTimeout(200);}}
-  const top=await p.evaluate(()=>({scroll:window.scrollY,focus:document.activeElement.parentElement.id,tab:document.activeElement.dataset.rid,tabTop:regionTabs.getBoundingClientRect().top,sidebar:document.querySelector('#sidebar').matches(':focus-within')}));
+  const top=await p.evaluate(()=>({scroll:window.scrollY,focus:document.activeElement.parentElement.id,tab:document.activeElement.dataset.channel,tabTop:regionTabs.getBoundingClientRect().top,sidebar:document.querySelector('#sidebar').matches(':focus-within')}));
   r.checks.push({method,bottom,top});console.log(JSON.stringify(r.checks.at(-1)));
   if(method==='keyboard')await p.keyboard.press('ArrowDown');else{await p.mouse.wheel(0,100);await p.waitForTimeout(200);}
   assert.equal(await p.evaluate(()=>document.activeElement===regionGrid.firstElementChild),true,'Down can re-enter the videos after returning to the top');

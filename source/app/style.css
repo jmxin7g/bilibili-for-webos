@@ -23,7 +23,8 @@ body { margin: 0; background: #000; }
 #startup-screen .startup-wordmark {
   display: block; width: 18.229167vw; height: auto;
 }
-button { cursor: pointer; font: inherit; color: inherit; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
 :focus { outline: none; }
 
 /* Buttons: translucent pills; the focused one turns white and grows slightly. */
@@ -47,7 +48,7 @@ form { display: flex; gap: 1.2vw; align-items: center; flex-wrap: wrap; }
   display: flex; flex-direction: column; gap: .6vh; padding: 3vh 1.2vw;
   border-radius: 1.8vw; background: rgba(44, 44, 48, .78); backdrop-filter: blur(40px) saturate(1.6);
   box-shadow: 0 2vw 5vw rgba(0, 0, 0, .55);
-  transform: translateX(-120%); opacity: 0; transition: transform .25s ease, opacity .25s ease, box-shadow .25s ease;
+  transform: translateX(-120%); opacity: 0; transition: transform .18s ease-out, opacity .18s ease-out;
 }
 #sidebar:focus-within { transform: none; opacity: 1; box-shadow: 0 2vw 5vw rgba(0, 0, 0, .55), 0 0 0 100vmax rgba(0, 0, 0, .45); }
 .profile { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 1vw; align-items: center; margin: 0 0 3vh; padding: .6vw; border-radius: 1.2vw; background: transparent; text-align: left; color: #fff; transition: transform .08s ease-out, background-color .08s ease-out; }
@@ -107,7 +108,7 @@ footer { margin-top: 4vh; font-size: 1vw; color: var(--tertiary); }
 .row .video-card { flex: none; width: 19.5vw; }
 #recommend-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4vh 1.8vw; overflow: visible; }
 #recommend-grid .video-card { width: 100%; }
-#recommend-grid .reveal-card { opacity: 0; translate: 0 1.5vh; transition: opacity .4s ease var(--reveal-delay), translate .4s ease var(--reveal-delay), transform .2s ease; }
+#recommend-grid .reveal-card { opacity: 0; translate: 0 1.5vh; transition: opacity .4s ease var(--reveal-delay), translate .4s ease var(--reveal-delay), transform .14s ease-out; }
 #recommend-grid .reveal-card.revealed, #recommend-grid .reveal-card:focus { opacity: 1; translate: 0 0; }
 @media (prefers-reduced-motion: reduce) {
   #recommend-grid .reveal-card { opacity: 1; translate: none; transition: none; }
@@ -116,17 +117,17 @@ footer { margin-top: 4vh; font-size: 1vw; color: var(--tertiary); }
 
 /* Cards: rounded artwork with title and detail underneath. Focus lifts the card, deepens the shadow and
    adds a light sheen and a fine bright edge across the artwork. */
-.video-card { display: flex; flex-direction: column; justify-content: flex-start; padding: 0; border-radius: 0; background: transparent; text-align: left; color: #fff; transition: transform .2s ease; }
+.video-card { display: flex; flex-direction: column; justify-content: flex-start; padding: 0; border-radius: 0; background: transparent; text-align: left; color: #fff; transition: transform .14s ease-out; }
 .video-card:focus { position: relative; z-index: 2; background: transparent; color: #fff; transform: translateY(-.3vw) scale(1.06); box-shadow: none; }
-.video-card .art { position: relative; display: block; width: 100%; align-self: stretch; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #1c1c1e; box-shadow: 0 .5vw 1.2vw rgba(0, 0, 0, .45); transition: box-shadow .2s ease; }
+.video-card .art { position: relative; display: block; width: 100%; align-self: stretch; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #1c1c1e; box-shadow: 0 .5vw 1.2vw rgba(0, 0, 0, .45); transition: none; }
 .video-card .art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .video-card .art img:not([src]) { visibility: hidden; }
 .video-card .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255, 255, 255, .3) 0%, rgba(255, 255, 255, .08) 30%, transparent 55%); opacity: 0; transition: opacity .2s ease; }
 .video-card:focus .art { outline: .14vw solid rgba(255, 255, 255, .9); outline-offset: .15vw; box-shadow: 0 2.2vw 3.6vw rgba(0, 0, 0, .85); }
 .video-card:focus .art::after { opacity: 1; }
-.video-card strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: .8vw .1vw .3vw; min-height: 2.8em; font-size: 1.2vw; line-height: 1.4; font-weight: 500; color: rgba(255, 255, 255, .92); transition: color .2s ease; }
+.video-card strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; margin: .65vw 0 .25vw; min-height: 2.7em; font-size: 1.31vw; line-height: 1.35; font-weight: 600; color: rgba(255, 255, 255, .92); }
 .video-card:focus strong { color: #fff; }
-.video-card .detail { display: block; margin: 0 .1vw; font-size: 1vw; line-height: 1.5; color: rgba(235, 235, 245, .78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.video-card .detail { display: block; margin: 0; font-size: 1.1vw; line-height: 1.45; color: rgba(235, 235, 245, .78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .video-card .card-progress { position: absolute; z-index: 1; left: 1vw; right: 1vw; bottom: .9vw; height: .3vw; border-radius: 1vw; background: rgba(255, 255, 255, .35); overflow: hidden; }
 .card-progress i { position: absolute; inset: 0 auto 0 0; background: #fff; }
 .video-card .art:has(.card-progress)::before { content: ""; position: absolute; inset: auto 0 0; height: 35%; background: linear-gradient(transparent, rgba(0, 0, 0, .55)); }
@@ -145,7 +146,7 @@ footer { margin-top: 4vh; font-size: 1vw; color: var(--tertiary); }
 #search-field:focus-within input::placeholder { color: #8e8e93; }
 #search-form button { flex: none; font-size: 1.3vw; }
 #search-trending h2 { font-size: 1.6vw; font-weight: 600; margin: 5vh 0 1.5vh; }
-#trending-list { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, auto); gap: .8vh 2vw; }
+#trending-list { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, auto); grid-auto-columns: minmax(0, 1fr); gap: .8vh 2vw; }
 #trending-list button { display: flex; align-items: center; gap: 1.4vw; width: 100%; padding: 1vw 1.4vw; border-radius: 1vw; background: transparent; font-size: 1.35vw; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(255, 255, 255, .85); }
 #trending-list button:focus { background: #fff; color: #000; transform: scale(1.02); }
 #trending-list .rank { flex: none; width: 2vw; font-weight: 700; color: var(--tertiary); font-variant-numeric: tabular-nums; }
@@ -398,8 +399,8 @@ body:has(#profile-picker.panel[open]) #nav-pill { opacity: 0; }
 .picker-pill .pill-person { width: 2vw; height: 2vw; padding: .2vw; box-sizing: border-box; border-radius: 50%; background: rgba(0, 0, 0, .35); fill: none; stroke: #fff; stroke-width: 1.8; }
 #profile-picker.panel #profile-choices { justify-content: flex-start; gap: .4vw; padding: 1.4vw 1.2vw 1.2vw; border-radius: 2vw; background: rgba(44, 44, 46, .94); box-shadow: 0 2vw 5vw rgba(0, 0, 0, .5); }
 #profile-picker.panel .profile-choice { gap: 1vh; width: 9.6vw; }
-#profile-picker.panel .profile-choice .avatar { width: 8.6vw; height: 8.6vw; font-size: 3.4vw; transform: scale(.92); box-shadow: inset 0 .15vw 0 rgba(255, 255, 255, .25); }
-#profile-picker.panel .profile-choice:focus .avatar { transform: scale(1.04); box-shadow: inset 0 .15vw 0 rgba(255, 255, 255, .25), 0 1vw 2.4vw rgba(0, 0, 0, .55); }
+#profile-picker.panel .profile-choice .avatar { width: 7.9vw; height: 7.9vw; font-size: 3.1vw; box-shadow: inset 0 .15vw 0 rgba(255, 255, 255, .25); }
+#profile-picker.panel .profile-choice:focus .avatar { transform: none; box-shadow: inset 0 .15vw 0 rgba(255, 255, 255, .25), 0 1vw 2.4vw rgba(0, 0, 0, .55); }
 #profile-picker.panel .profile-choice .name { font-size: 1.05vw; max-width: 9.6vw; }
 
 /* Round glass action buttons beside Play (hero + / i), Apple TV's Liquid Glass circles: translucent fill,
@@ -420,13 +421,13 @@ body:has(#profile-picker.panel[open]) #nav-pill { opacity: 0; }
 /* Native blur keeps the translucent sidebar without the SVG refraction's long animation frames on LG TV. */
 #sidebar { background: rgba(28, 28, 32, .45); backdrop-filter: blur(12px) saturate(1.35); }
 /* Stop filtering once the panel has slid out. */
-#sidebar:not(:focus-within) { backdrop-filter: none; transition: transform .25s ease, opacity .25s ease, box-shadow .25s ease, backdrop-filter 0s linear .25s; transition-behavior: allow-discrete; }
+#sidebar:not(:focus-within) { backdrop-filter: none; transition: transform .18s ease-out, opacity .18s ease-out, backdrop-filter 0s linear .18s; transition-behavior: allow-discrete; }
 #sidebar, #sidebar:focus-within { box-shadow: 0 1.6vw 4vw rgba(0, 0, 0, .35); }
 /* A uniform scrim keeps the background dim without introducing a horizontal gradient. */
 #home::before {
   content: ""; position: fixed; inset: 0; z-index: 9;
   background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none;
-  transition: opacity .25s ease;
+  transition: opacity .18s ease-out;
 }
 #home:has(#sidebar:focus-within)::before { opacity: 1; }
 /* Labels on clear glass need their own contrast: a soft shadow under the text instead of a darker panel. */
@@ -514,15 +515,6 @@ dialog.alert::backdrop { background: rgba(0, 0, 0, .45); backdrop-filter: blur(2
 #page-settings .setting-row:has(> select):focus-within { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233a3a3c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m9 5 7 7-7 7'/></svg>"); }
 #page-settings .group-title { font-size: 1.1vw; font-weight: 500; color: var(--secondary); margin: 1.6vh 0 .2vh 1.5vw; }
 #account-status { color: var(--secondary); }
-
-/* Focused cards: besides the lift and the fixed sheen, a band of light sweeps once across the artwork, like
-   the glare passing over an Apple TV poster when it gains focus. */
-@keyframes card-sheen { from { background-position: 105% 0, 0 0; } to { background-position: -10% 0, 0 0; } }
-.video-card:focus .art::after {
-  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .26) 47%, rgba(255, 255, 255, .06) 53%, transparent 62%) no-repeat,
-    linear-gradient(125deg, rgba(255, 255, 255, .3) 0%, rgba(255, 255, 255, .08) 30%, transparent 55%);
-  background-size: 250% 100%, 100% 100%; background-position: -10% 0, 0 0; animation: card-sheen .9s ease-out 1;
-}
 
 /* Ambient background (inner pages): two layers cross-fade; the cover is blurred, saturated and darkened, with
    a fade to black towards the bottom and left so text stays readable. */
@@ -622,10 +614,9 @@ dialog.alert::backdrop { background: rgba(0, 0, 0, .45); backdrop-filter: blur(2
 #search-results h2, #search-trending h2 { margin-top: 1vh; }
 /* Results as list cards in two columns. */
 #search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6vh 1.4vw; }
-#search-grid .video-card { display: grid; grid-template-columns: 10vw minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 1.1vw; align-content: center; padding: .8vw; border-radius: 1.2vw; background: rgba(255, 255, 255, .1); }
-#search-grid .video-card .art { grid-row: 1 / 3; width: 10vw; border-radius: .6vw; }
-#search-grid .video-card strong { align-self: end; margin: 0; font-size: 1.15vw; -webkit-line-clamp: 2; }
-#search-grid .video-card .detail { align-self: start; margin: .3vh 0 0; }
+#search-grid .video-card { display: grid; grid-template-columns: 10vw minmax(0, 1fr); grid-template-rows: 2.7em 1.45em; gap: .25vw 1.1vw; align-content: center; padding: .8vw; border-radius: 1.2vw; background: rgba(255, 255, 255, .1); font-size: 1.31vw; }
+#search-grid .video-card .art { grid-row: 1 / 3; align-self: center; width: 10vw; border-radius: .6vw; }
+#search-grid .video-card strong { margin: 0; }
 #search-grid .video-card:focus { background: #fff; color: #000; transform: scale(1.04); box-shadow: 0 1vw 2.4vw rgba(0, 0, 0, .45); }
 #search-grid .video-card:focus .detail { color: #3a3a3c; }
 #search-grid .video-card:focus .art { box-shadow: none; }
@@ -801,3 +792,60 @@ dialog.alert::backdrop { background: rgba(0, 0, 0, .45); backdrop-filter: blur(2
 
 
 .login-qr[data-state="error"]::after { content: "暂时无法生成二维码"; color: #555; font-size: 1.1vw; text-align: center; padding: 1vw; }
+
+/* TV top bar. Keep the existing account and page controls in spatial order. */
+:root { --gutter: 4.3vw; }
+#home::before { display: none; }
+#home.scrolled #top-fade { opacity: 1; }
+#home #sidebar {
+  --nav-button-size: 3.25vw;
+  inset: 3vh var(--gutter) auto; width: auto; height: 4vw;
+  flex-direction: row; align-items: center; justify-content: flex-end;
+  gap: 1vw; margin: 0; padding: 0; background: none; backdrop-filter: none;
+  opacity: 1; transform: none; box-shadow: none; transition: none;
+}
+#sidebar::before {
+  content: ""; position: absolute; left: 0; width: 8vw; height: 100%;
+  background: #ff75a3; -webkit-mask: url(bilibili-wordmark-white.svg) center / contain no-repeat;
+}
+.nav-tabs {
+  position: absolute; left: 50%; transform: translateX(-50%); display: flex;
+  border-radius: 5vw; padding: .32vw; background: rgba(27,31,43,.73);
+  box-shadow: inset 0 0 0 1px #ffffff20, 0 .3vw 1vw #0002;
+}
+#sidebar .nav-item, #sidebar .profile {
+  display: grid; place-items: center; grid-template: auto / auto;
+  width: 6.35vw; height: var(--nav-button-size); min-height: 0; margin: 0; padding: 0;
+  border-radius: 5vw; font-size: 1.43vw; font-weight: 600; color: white;
+}
+#sidebar .nav-tabs svg, #sidebar > button span:not(#nav-avatar) { display: none; }
+#home #sidebar > button { width: var(--nav-button-size); }
+#sidebar > button:not(:focus):not([aria-current]) { background: #12152266; }
+#sidebar > button svg { background: none; padding: 0; width: 2vw; height: 2vw; }
+#sidebar #nav-avatar { grid-area: auto; width: var(--nav-button-size); height: var(--nav-button-size); }
+#sidebar button:focus, #sidebar:not(:focus-within) .nav-item[aria-current="page"] {
+  background: white; color: #101117; text-shadow: none;
+}
+#sidebar button:focus { outline: .14vw solid white; outline-offset: .18vw; }
+#hero { height: 76vh; margin-bottom: -20vh; }
+#hero::after {
+  background: linear-gradient(0deg,#000 0%,#000b 14%,transparent 44%,transparent 76%,#070a1655),
+              linear-gradient(90deg,#050813ed, #090e1bc9 40%,transparent 78%);
+}
+.hero-info { bottom: 25vh; right: 40vw; }
+.featured-label { font-size: 1.65vw; font-weight: 600; letter-spacing: .12em; }
+.hero-info h1 { font-size: 3.45vw; line-height: 1.16; margin: 1.7vh 0; }
+#hero-meta { font-size: 1.45vw; margin-bottom: 3.4vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hero-dots { bottom: 20vh; }
+#hero-play, #detail-play {
+  width: auto; min-width: 11vw; padding: 0 2vw 0 4.15vw; border-radius: 5vw;
+  font-size: 1.6vw; font-weight: 650; background-position: 1.35vw center; background-size: 2.55vw; background-repeat: no-repeat;
+}
+#history-row, #recommend-grid { column-gap: var(--card-gap); }
+#history-row .video-card { width: calc((100% - 3 * var(--card-gap)) / 4); }
+#page-browse .row { padding-top: 1.65vh; }
+#page-browse .video-card strong { min-height: 1.35em; -webkit-line-clamp: 1; }
+.video-card .duration { position: absolute; bottom: .52vw; right: .55vw; font-size: 1vw; padding: .1vw .42vw; border-radius: .4vw; color: white; background: #000b; }
+.video-card:focus { transform: none; }
+.video-card:focus .art { box-shadow: 0 .5vw 1.2vw #0005; }
+.video-card .art::after { display: none; }

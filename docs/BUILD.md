@@ -4,10 +4,11 @@
 
 ## 获取源码
 
-仓库的 [`source/`](../source/) 提供v1.0.4 的可浏览源码。要复现特定 Release，请下载下表中的对应附件。
+仓库的 [`source/`](../source/) 提供 v1.2.1 的可浏览源码。要复现特定 Release，请下载下表中的对应附件。
 
 | 版本 | 对应的源码快照 |
 | --- | --- |
+| v1.2.1 | [源码 ZIP](https://github.com/jmxin7g/bilibili-for-webos/releases/download/v1.2.1/bilibili-for-webos-v1.2.1-source.zip) |
 | v1.0.4 | [源码 ZIP](https://github.com/jmxin7g/bilibili-for-webos/releases/download/v1.0.4/bilibili-for-webos-v1.0.4-source.zip) |
 | 标准版 v1.0.3 | [标准版源码 ZIP](https://github.com/jmxin7g/bilibili-for-webos/releases/download/v1.0.3/bilibili-for-webos-v1.0.3-source.zip) |
 | Homebrew v1.0.3 | [Homebrew 版源码 ZIP](https://github.com/jmxin7g/bilibili-for-webos/releases/download/homebrew-v1.0.3/bilibili-for-webos-homebrew-v1.0.3-source.zip) |
@@ -24,7 +25,7 @@ npm test
 npm run package:tv
 ```
 
-IPK 会生成在 `output/tv-build/`。在电脑上预览时，运行 `npm start`，再打开 `http://127.0.0.1:8769/`。
+v1.2.1 的 IPK 会生成在 `output/tv-1.2.1-clean/`。在电脑上预览时，运行 `npm start`，再打开 `http://127.0.0.1:8769/`。
 
 | 目录 | 内容 |
 | --- | --- |

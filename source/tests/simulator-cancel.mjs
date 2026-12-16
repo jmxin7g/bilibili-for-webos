@@ -30,7 +30,11 @@ try {
       await route.continue();
     });
     // Focus alone no longer switches pages (Apple TV sidebar); open 设置 explicitly.
-    await page.locator('.nav-item[data-page="settings"]').focus(); await page.evaluate(() => showPage('settings'));
+    await page.locator('#nav-profile').click();
+  await page.locator('#profile-settings').waitFor();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'profile-settings');
+  await page.keyboard.press('Enter');
     await page.locator('#quality').selectOption(scenario.quality);
     await page.evaluate(() => { input.value = 'BV1fwEwzeEPp'; });
     const requested = page.waitForRequest(pattern);

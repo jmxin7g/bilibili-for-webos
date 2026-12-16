@@ -23,7 +23,10 @@ try {
   report.searchCount = await page.locator('#search-grid > button').count();
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.activeElement.dataset.page), 'search');
-  await page.locator('.nav-item[data-page="settings"]').focus();
+  await page.locator('#nav-profile').click();
+  await page.locator('#profile-settings').waitFor();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'profile-settings');
   await page.keyboard.press('Enter');
   await page.locator('#quality').selectOption('360');
   await page.evaluate(() => { input.value = 'BV1fwEwzeEPp'; });

@@ -44,7 +44,7 @@ export async function biliRequest(host, path, { cookieFile, cookieJar, saveCooki
 }
 
 function requestText(host, path, headers, form) {
-  if (!(host === 'api.bilibili.com' || host === 'passport.bilibili.com' || host === 's.search.bilibili.com')) throw new Error('Bilibili API 主机不受支持');
+  if (!(host === 'api.bilibili.com' || host === 'passport.bilibili.com' || host === 's.search.bilibili.com' || host === 'www.bilibili.com')) throw new Error('Bilibili API 主机不受支持');
   return new Promise((resolve, reject) => {
     const request = https.request({ hostname: host, path, method: form ? 'POST' : 'GET', headers, ca, signal: AbortSignal.timeout(20000) }, response => {
       if (response.statusCode < 200 || response.statusCode >= 300) { response.resume(); reject(new Error(`Bilibili HTTP ${response.statusCode}`)); return; }
@@ -73,8 +73,8 @@ function requestText(host, path, headers, form) {
   });
 }
 
-export async function biliText(host, path) {
-  return (await requestText(host, path, { 'User-Agent': 'Mozilla/5.0', Referer: 'https://www.bilibili.com/', 'Accept-Encoding': 'gzip, deflate, br' })).text;
+export async function biliText(host, path, userAgent = 'Mozilla/5.0') {
+  return (await requestText(host, path, { 'User-Agent': userAgent, Referer: 'https://www.bilibili.com/', 'Accept-Encoding': 'gzip, deflate, br' })).text;
 }
 
 export async function biliData(host, path, options) {

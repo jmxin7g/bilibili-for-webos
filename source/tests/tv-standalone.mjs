@@ -31,7 +31,7 @@ try {
     bridge.call('luna://com.bilibiliwebos.app.service/probe', '{}');
   }));
   assert.equal(report.probe.returnValue, true);
-  const paths = ['/recommend', '/popular', '/search?keyword=Linksphotograph', '/region?rid=1', '/me/following', '/me/later', '/me/history', '/me/favorites', '/danmaku?bvid=BV1fwEwzeEPp', '/videoshot?bvid=BV1fwEwzeEPp', '/suggest?term=sheying'];
+  const paths = ['/recommend', '/popular', '/search?keyword=Linksphotograph', '/region?channel=c%2Fdouga', '/me/following', '/me/later', '/me/history', '/me/favorites', '/danmaku?bvid=BV1fwEwzeEPp', '/videoshot?bvid=BV1fwEwzeEPp', '/suggest?term=sheying'];
   report.api = await page.evaluate(async paths => Promise.all(paths.map(async path => {
     try { const data = await serviceRequest(path); return { path, result: 'PASS', items: data.items?.length, folders: data.folders?.length }; }
     catch (error) { return { path, result: 'FAIL', error: error.message }; }

@@ -3,7 +3,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 // The same application/service payload is staged for the official Simulator; accounts remain separate.
 execFileSync(process.execPath, [fileURLToPath(new URL('package-tv.mjs', import.meta.url))], { stdio: 'inherit' });
-const source = new URL(process.env.TV_NETWORK_CA ? '../output/tv-build-network/' : '../output/tv-build/', import.meta.url);
+const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+const source = new URL(process.env.TV_NETWORK_CA ? '../output/tv-build-network/' : `../output/tv-${version}-clean/`, import.meta.url);
 const build = new URL('../output/simulator-build/', import.meta.url);
 execFileSync('rm', ['-rf', fileURLToPath(build)]);
 await mkdir(build, { recursive: true });

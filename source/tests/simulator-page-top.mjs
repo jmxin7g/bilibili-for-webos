@@ -46,6 +46,17 @@ try{
   const bottom=await p.evaluate(()=>({scroll:topAuditContainer.scrollTop,window:window.scrollY}));
   if(name==='search-keyboard')for(let i=0;i<4&&!(await p.evaluate(()=>!!document.activeElement.closest('#search-keys')));i++){await p.keyboard.press('ArrowLeft');await p.waitForTimeout(100);}
   assert.ok(bottom.scroll>0||bottom.window>0,`${name} fixture must really scroll`);
+  if (name === 'settings') {
+    const { focus, remaining, versionMargin } = await p.evaluate(() => ({
+      focus: document.activeElement.id,
+      remaining: topAuditContainer.scrollHeight - topAuditContainer.clientHeight - topAuditContainer.scrollTop,
+      versionMargin: (topAuditContainer.getBoundingClientRect().bottom -
+        document.querySelector('#about-version').closest('.info-row').getBoundingClientRect().bottom) / innerHeight,
+    }));
+    assert.equal(focus, 'clear-history');
+    assert.ok(Math.abs(remaining) <= 1, 'Settings must reach the bottom of the list');
+    assert.ok(versionMargin >= .03, 'The version row must be above the bottom fade');
+  }
   for(let i=0;i<info.steps+4;i++){if(method==='keyboard')await p.keyboard.press('ArrowUp');else{await p.mouse.wheel(0,-100);await p.waitForTimeout(200);}}
   const top=await p.evaluate(()=>({scroll:topAuditContainer.scrollTop,window:window.scrollY,focus:document.activeElement.id||document.activeElement.dataset.bvid||document.activeElement.textContent.slice(0,20),sidebar:document.querySelector('#sidebar').matches(':focus-within')}));
   const result=top.scroll===0&&top.window===0&&!top.sidebar?'PASS':'FAIL';

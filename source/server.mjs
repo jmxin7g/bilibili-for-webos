@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { biliData, biliRequest, biliText, readCookieJar } from './bilibili.mjs';
+import { channelCards, seasonCards } from './web-region.mjs';
 import { httpsResponse } from './https-response.mjs';
 import { proxyMediaRange } from './media-proxy.mjs';
 import { createMediaRoute } from './media-routing.mjs';
@@ -94,6 +95,21 @@ function durationSeconds(text) {
   return String(text || '').split(':').reduce((total, part) => total * 60 + Number(part || 0), 0);
 }
 
+async function followedCreators(page, credentials) {
+  const user = await api('/x/web-interface/nav', undefined, credentials);
+  const [following, portal] = await Promise.all([
+    api(`/x/relation/followings?vmid=${user.mid}&pn=${page}&ps=50`, undefined, credentials),
+    page === 1 ? api('/x/polymer/web-dynamic/v1/portal', undefined, credentials) : null,
+  ]);
+  const recent = portal?.up_list || [];
+  const updates = new Set(recent.filter(item => item.has_update).map(item => String(item.mid)));
+  const ordered = [...recent.filter(item => item.has_update), ...(following.list || [])];
+  const creators = new Map(ordered.map(item => [String(item.mid), {
+    mid: String(item.mid), name: item.uname, face: coverUrl(item.face), updated: updates.has(String(item.mid)),
+  }]));
+  return { items: [...creators.values()], more: page * 50 < following.total };
+}
+
 async function seasonEpisodes(info) {
   let link;
   try { link = new URL(info.redirect_url, 'https://www.bilibili.com'); } catch { return []; }
@@ -149,7 +165,7 @@ export const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://127.0.0.1:${port}`);
   if (!hosts.includes(request.headers.host)) { response.writeHead(403).end(); return; }
   if (request.method === 'OPTIONS') { response.writeHead(204).end(); return; }
-  const privateRoute = url.pathname === '/popular' || url.pathname === '/recommend' || url.pathname === '/search' || url.pathname === '/trending' || url.pathname === '/detail' || url.pathname === '/resolve' || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/me/') || url.pathname === '/subtitles' || url.pathname === '/subtitle' || url.pathname === '/region' || url.pathname === '/up' || url.pathname === '/danmaku' || url.pathname === '/videoshot' || url.pathname === '/suggest';
+  const privateRoute = url.pathname === '/popular' || url.pathname === '/recommend' || url.pathname === '/search' || url.pathname === '/trending' || url.pathname === '/detail' || url.pathname === '/resolve' || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/me/') || url.pathname === '/subtitles' || url.pathname === '/subtitle' || url.pathname === '/region' || url.pathname === '/season' || url.pathname === '/up' || url.pathname === '/danmaku' || url.pathname === '/videoshot' || url.pathname === '/suggest';
   if (privateRoute && request.headers['x-prototype-token'] !== serviceToken) { response.writeHead(403).end(); return; }
   const postRoute = ['/auth/qr', '/auth/poll', '/auth/cancel', '/auth/logout', '/auth/switch', '/me/later/add', '/me/later/remove'].includes(url.pathname);
   if (request.method !== (postRoute ? 'POST' : 'GET')) { response.writeHead(405).end(); return; }
@@ -205,12 +221,30 @@ export const server = createServer(async (request, response) => {
         if (url.pathname === '/me/following') {
           const offset = url.searchParams.get('offset') || '';
           if (!/^\d*$/.test(offset)) { response.writeHead(400).end(JSON.stringify({ error: '分页参数无效' })); return; }
-          const data = await api(`/x/polymer/web-dynamic/v1/feed/all?type=video&offset=${offset}`);
+          const credentials = { cookieJar: await readCookieJar(cookieFile) };
+          const [feed, creators] = await Promise.allSettled([
+            api(`/x/polymer/web-dynamic/v1/feed/all?type=video&offset=${offset}`, undefined, credentials),
+            offset ? null : followedCreators(1, credentials),
+          ]);
+          if (feed.status === 'rejected') throw feed.reason;
+          const data = feed.value;
           result = {
             items: (data.items || []).map(item => ({ archive: item.modules?.module_dynamic?.major?.archive, author: item.modules?.module_author })).filter(({ archive }) => archive?.bvid)
-              .map(({ archive, author }) => ({ bvid: archive.bvid, title: archive.title, owner: author?.name || '', duration: durationSeconds(archive.duration_text), cover: coverUrl(archive.cover) })),
+              .map(({ archive, author }) => ({
+                bvid: archive.bvid, title: archive.title, owner: author?.name || '',
+                mid: author?.mid == null ? '' : String(author.mid), publishedAt: author?.pub_ts || 0,
+                duration: durationSeconds(archive.duration_text), cover: coverUrl(archive.cover),
+              })),
             offset: data.offset || '', more: Boolean(data.has_more),
           };
+          if (!offset) {
+            if (creators.status === 'fulfilled') result.creators = creators.value;
+            else result.creatorsError = creators.reason.message;
+          }
+        } else if (url.pathname === '/me/following-creators') {
+          const page = Number(url.searchParams.get('page'));
+          if (!Number.isInteger(page) || page < 2) { response.writeHead(400).end(JSON.stringify({ error: '分页参数无效' })); return; }
+          result = await followedCreators(page, { cookieJar: await readCookieJar(cookieFile) });
         } else if (url.pathname === '/me/later') {
           const data = await api('/x/v2/history/toview');
           result = { items: (data.list || []).filter(item => item.bvid).map(item => ({ bvid: item.bvid, title: item.title, owner: item.owner?.name || '', duration: item.duration, cover: coverUrl(item.pic) })) };
@@ -309,11 +343,17 @@ export const server = createServer(async (request, response) => {
       return;
     }
     if (url.pathname === '/region') {
-      // Popular videos of one category (the main video categories only).
-      const rid = Number(url.searchParams.get('rid'));
-      if (![1, 3, 4, 5, 36, 119, 129, 155, 160, 181, 188, 211, 217, 223, 234].includes(rid)) { response.writeHead(400).end(JSON.stringify({ error: '不支持的分区' })); return; }
-      const data = await api(`/x/web-interface/ranking/v2?rid=${rid}&type=all`);
-      const items = (data.list || []).filter(item => item.bvid).map(item => ({ bvid: item.bvid, title: item.title, owner: item.owner?.name || '', duration: item.duration, cover: coverUrl(item.pic) }));
+      const channel = url.searchParams.get('channel') || '';
+      const longForm = /^(anime|movie|guochuang|tv|variety|documentary)$/.test(channel);
+      if (!longForm && !/^c\/[a-z_]{2,24}$/.test(channel)) {
+        response.writeHead(400).end(JSON.stringify({ error: '不支持的分区' }));
+        return;
+      }
+      const html = await biliText('www.bilibili.com', `/${channel}/`,
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
+      const cards = longForm ? seasonCards(html) : channelCards(html);
+      if (!cards.length) throw new Error('B 站频道页面未返回可用的视频');
+      const items = cards.map(item => ({ ...item, cover: coverUrl(item.cover) }));
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
       response.end(JSON.stringify({ items }));
       return;

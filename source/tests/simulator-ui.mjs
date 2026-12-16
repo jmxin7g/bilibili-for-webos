@@ -31,25 +31,26 @@ try {
 
   // Hero and sidebar.
   assert.equal(await focus(), 'hero-play', 'initial focus is the hero play button');
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#sidebar')).opacity), '0', 'sidebar hidden while browsing');
-  // Up stays on the hero; Back opens the sidebar.
-  // Left on Play of the first featured item opens the sidebar; Right returns to Play (paging: simulator-hero-keys).
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#sidebar')).opacity), '1', 'navigation visible while browsing');
+  // Up and Back both reach the active tab.
+  // Left from the first featured item also reaches the active tab.
   await page.evaluate(() => { heroIndex = 0; showHero(heroItems[0]); markHeroDot(); heroPlay.focus({ preventScroll: true }); });
   await page.keyboard.press('ArrowLeft'); await wait(500);
   assert.equal(await focus(), 'nav:browse', 'left on play of the first item opens the sidebar');
   assert.equal(await page.evaluate(() => heroIndex), 0, 'opening the sidebar keeps the featured item');
-  await page.keyboard.press('ArrowRight'); await wait(500);
-  assert.equal(await focus(), 'hero-play', 'right returns to play');
-  await press('ArrowUp', 'hero-play', 'up stays on hero');
+  await page.keyboard.press('ArrowDown'); await wait(500);
+  assert.equal(await focus(), 'hero-play', 'down returns to play');
+  await press('ArrowUp', 'nav:browse', 'up reaches current tab');
+  await press('ArrowDown', 'hero-play', 'return to hero');
   await press('Escape', 'nav:browse', 'back opens sidebar');
-  await press('ArrowUp', 'nav:search', 'sidebar up');
-  await press('ArrowDown', 'nav:browse', 'sidebar down');
+  await press('ArrowRight', 'nav:popular', 'next tab');
+  await press('ArrowLeft', 'nav:browse', 'previous tab');
   await press('Escape', 'exit-cancel', 'back on sidebar asks before exiting');
   assert.equal(await page.evaluate(() => document.querySelector('#exit-dialog').open), true);
   await press('ArrowRight', 'exit-confirm', 'exit dialog right');
   await press('Escape', 'nav:browse', 'back cancels exit');
   assert.equal(await page.evaluate(() => document.querySelector('#exit-dialog').open), false);
-  await press('ArrowRight', 'hero-play', 'right closes sidebar');
+  await press('ArrowDown', 'hero-play', 'down leaves sidebar');
   assert.equal(await page.locator('#nav-pill .chevron').count(), 0);
   assert.equal(await page.locator('#hero-next').count(), 0);
   assert.equal(await page.locator('#hero-info').count(), 0);
@@ -64,10 +65,10 @@ try {
   assert.equal(await page.evaluate(() => heroIndex), heroCount > 1 ? (lastActionIndex + 1) % heroCount : lastActionIndex, 'right past the last button pages to the next featured item');
   await press('ArrowLeft', 'hero-play', 'hero buttons back');
   await page.evaluate(() => document.querySelector('#hero-play').focus());
-  // Up from 搜索 reaches the sidebar profile (Apple TV's profile switcher); Down returns.
+  // Search and profile are at the right end of the navigation bar.
   await press('Escape', 'nav:browse', 'back opens sidebar again');
-  await press('ArrowUp', 'nav:search', 'sidebar up to search');
-  await press('ArrowUp', 'nav-profile', 'sidebar up to profile');
+  for (const tab of ['popular','following','cloud-history','favorites','regions','search']) await press('ArrowRight', 'nav:' + tab, 'move to ' + tab);
+  await press('ArrowRight', 'nav-profile', 'search to profile');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('#profile-picker').open && document.activeElement.classList.contains('profile-choice'), null, { polling: 100, timeout: 10000 });
   report.steps.push({ name: 'profile opens the picker', key: 'Enter', focus: await focus() });
@@ -76,7 +77,7 @@ try {
   await wait(300);
   assert.equal(await page.evaluate(() => document.querySelector('#profile-picker').open), false, 'Back closes the picker');
   assert.equal(await focus(), 'nav-profile', 'focus returns to the profile');
-  await press('ArrowDown', 'nav:search', 'profile down to search');
+  await press('ArrowLeft', 'nav:search', 'profile to search');
   await page.locator('.nav-item[data-page="browse"]').focus(); await page.evaluate(name => showPage(name), 'browse');
   await page.evaluate(() => document.querySelector('#hero-play').focus());
 
@@ -105,7 +106,7 @@ try {
   // Search (Apple TV layout): entering lands on the on-screen keyboard; a typed letter brings suggestion pills,
   // reached with Right from the last key column; clearing brings back hot searches; Up leads to the query line.
   await page.locator('.nav-item[data-page="search"]').focus(); await page.evaluate(name => showPage(name), 'search');
-  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
   assert.equal(await page.evaluate(() => document.activeElement.dataset.char), 'a', 'search page starts on the keyboard');
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(() => searchInput.value), 'a', 'OK on a key types it');
@@ -170,7 +171,7 @@ try {
   await page.waitForFunction(() => !/正在加载/.test(document.querySelector('#library-status').textContent), null, { polling: 100, timeout: 30000 });
   const library = await page.evaluate(() => ({ loggedIn: !document.querySelector('#logout').hidden, rows: ['following-row', 'later-row', 'cloud-history-row', 'folder-row', 'favorite-row'].filter(id => document.getElementById(id).children.length).length, current: document.querySelector('.library-content > .shelf.current')?.id, login: !document.querySelector('#library-login').hidden }));
   report.steps.push({ name: 'library entries', ...library });
-  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
   if (library.loggedIn) {
     assert.ok(library.rows > 0, 'library shows rows when logged in');
     assert.equal(library.current, 'following-shelf', '关注更新 shows the following shelf');
@@ -178,7 +179,7 @@ try {
     const firstCard = await focus();
     await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(150);
     await press('Shift', 'nav:following', 'Left at the library boundary opens the sidebar');
-    await press('ArrowRight', firstCard, 'Right from the sidebar returns to the same card');
+    await press('ArrowDown', firstCard, 'Down from the sidebar returns to the same card');
     await press('Escape', 'nav:following', 'Back from the library opens the sidebar');
   } else {
     assert.equal(library.login, true, 'library offers login when logged out');
@@ -188,7 +189,7 @@ try {
   // 分区: Right reaches the category pills, Down the grid, Up back to the selected pill.
   await page.locator('.nav-item[data-page="regions"]').focus(); await page.evaluate(name => showPage(name), 'regions');
   await page.waitForFunction(() => document.querySelector('#region-grid').getAttribute('aria-busy') !== 'true' && (document.querySelector('#region-grid .video-card') || !document.querySelector('#region-retry').hidden), null, { polling: 100, timeout: 30000 });
-  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
   assert.ok(await page.evaluate(() => document.activeElement.parentElement.id === 'region-tabs'), 'Right reaches the category pills');
   if (await page.evaluate(() => document.querySelector('#region-grid').children.length > 0)) {
     await page.keyboard.press('ArrowDown');
@@ -199,9 +200,13 @@ try {
 
   // Settings rows: Up/Down never change the quality; Left returns to the sidebar.
   const quality = await page.evaluate(() => document.querySelector('#quality').value);
-  await page.locator('.nav-item[data-page="settings"]').focus(); await page.evaluate(name => showPage(name), 'settings');
+  await page.locator('#nav-profile').click();
+  await page.locator('#profile-settings').waitFor();
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'profile-settings');
+  await page.keyboard.press('Enter');
   // Logged out the first row is 扫码登录; logged in it is a saved-account row, then 添加账号 and 退出当前账号.
-  let row = await press('ArrowRight', /^(login|BUTTON)$/, 'settings first row');
+  let row = await focus();
   for (let i = 0; i < 8 && row !== 'quality'; i++) row = await press('ArrowDown', /^(BUTTON|add-account|logout|quality)$/, 'down through account rows');
   assert.equal(row, 'quality', 'down to quality');
   await press('ArrowDown', 'BUTTON', 'down past quality');
@@ -215,10 +220,11 @@ try {
   await press('ArrowUp', 'quality', 'up to quality');
   assert.equal(await page.evaluate(() => document.querySelector('#quality').value), quality, 'moving rows keeps the quality');
   await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(150);
-  await press('Shift', 'nav:settings', 'left at settings boundary opens the sidebar');
+  await press('Shift', 'nav-profile', 'left returns to avatar');
   assert.equal(await page.evaluate(() => document.querySelector('#quality').value), quality, 'Left does not change the quality');
-  await press('ArrowRight', 'quality', 'right from the sidebar returns to the row');
-  await press('Escape', 'nav:settings', 'back returns to sidebar');
+  await press('ArrowDown', 'quality', 'down from the sidebar returns to the row');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => activePage), 'regions');
   report.result = 'PASS';
 } catch (error) {
   report.result = 'FAIL';
