@@ -13,7 +13,7 @@ const metadata = new URL('service/package.json', build);
 const data = JSON.parse(await readFile(metadata, 'utf8'));
 data.main = 'simulator-service.cjs';
 await writeFile(metadata, `${JSON.stringify(data, null, 2)}\n`);
-const directory = fileURLToPath(new URL('../.local/simulator-service/', import.meta.url));
+const directory = fileURLToPath(new URL('../.local/homebrew-simulator-service/', import.meta.url));
 await writeFile(new URL('service/simulator-service.cjs', build), `process.env.SERVICE_DATA_DIR = ${JSON.stringify(directory)};
 process.env.SERVICE_PORT = '8770';
 
@@ -22,7 +22,7 @@ process.once('disconnect', () => process.exit(0));
 
 // Simulator 1.5.0 reports the destination service ID as sender. This is a test-only shim, not a caller authorization test.
 process.prependListener('message', data => {
-  if ((data.cmd === 'called-probe' || data.cmd === 'called-session') && data.msg.sender === 'com.bilibiliwebos.app.service') data.msg.sender = 'com.bilibiliwebos.app';
+  if ((data.cmd === 'called-probe' || data.cmd === 'called-session') && data.msg.sender === 'io.github.jmxin7g.bilibili.service') data.msg.sender = 'io.github.jmxin7g.bilibili';
 });
 require('./service.cjs');
 `);
