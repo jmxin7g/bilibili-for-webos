@@ -8,6 +8,7 @@
 
 | 版本 | 对应的源码快照 |
 | --- | --- |
+| Homebrew v1.2.1 | [Homebrew 版源码 ZIP](https://github.com/jmxin7g/bilibili-for-webos/releases/download/homebrew-v1.2.1/bilibili-for-webos-homebrew-v1.2.1-source.zip) |
 | v1.2.1 | [源码 ZIP](https://github.com/jmxin7g/bilibili-for-webos/releases/download/v1.2.1/bilibili-for-webos-v1.2.1-source.zip) |
 | v1.0.4 | [源码 ZIP](https://github.com/jmxin7g/bilibili-for-webos/releases/download/v1.0.4/bilibili-for-webos-v1.0.4-source.zip) |
 | 标准版 v1.0.3 | [标准版源码 ZIP](https://github.com/jmxin7g/bilibili-for-webos/releases/download/v1.0.3/bilibili-for-webos-v1.0.3-source.zip) |

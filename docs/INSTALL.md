@@ -6,7 +6,7 @@
 
 ## 先下载 IPK
 
-打开 [最新发布页](https://github.com/jmxin7g/bilibili-for-webos/releases/latest)，在 **Assets** 下载文件名以 `com.bilibiliwebos.app_` 开头的 `.ipk`。v1.0.4 起，手动侧载和 Homebrew 共用这个安装包。
+打开 [最新发布页](https://github.com/jmxin7g/bilibili-for-webos/releases/latest)，在 **Assets** 下载文件名以 `com.bilibiliwebos.app_` 开头的 `.ipk`。这是标准版。要沿用旧 Homebrew 应用 ID `io.github.jmxin7g.bilibili`，请下载 [Homebrew 版 v1.2.1](https://github.com/jmxin7g/bilibili-for-webos/releases/tag/homebrew-v1.2.1) 的 IPK。标准版和 Homebrew 版分别保存本地数据。
 
 ## 1. 在电视开启 Developer Mode
 
